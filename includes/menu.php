@@ -39,7 +39,7 @@ $current_page = basename($_SERVER['PHP_SELF']);
 }
 
 .st-brand {
-  font-family: var(--pf-serif, "Noto Serif", Georgia, serif);
+  font-family: "Dancing Script", cursive;
   font-weight: 700;
   font-size: 1.3rem;
   color: var(--pf-indigo, #232f6b);
