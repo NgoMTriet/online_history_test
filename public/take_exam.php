@@ -15,7 +15,7 @@ if ($gate_state === 'not_started'):
         <h2>⏳ Chưa đến thời gian làm bài!</h2>
         <p>
             Đề thi
-            <strong><?= htmlspecialchars($exam['title'] ?? 'Bài thi', ENT_QUOTES, 'UTF-8') ?></strong>
+            <strong><?= $safeTitle ?></strong>
             sẽ mở lúc
             <strong><?= htmlspecialchars($formattedStartTime, ENT_QUOTES, 'UTF-8') ?></strong>.
         </p>
@@ -42,7 +42,7 @@ if ($gate_state === 'password_required'):
         <h2>🔒 Đề thi có mật khẩu</h2>
         <p>
             Nhập mật khẩu để làm bài
-            <strong><?= htmlspecialchars($exam['title'] ?? 'Bài thi', ENT_QUOTES, 'UTF-8') ?></strong>.
+            <strong><?= $safeTitle ?></strong>.
         </p>
 
         <?php if ($password_error !== ''): ?>
@@ -79,21 +79,20 @@ endif;
 
 
 if ($gate_state === 'exam_closed'):
-    $gate_end = !empty($exam['end_time']) ? date('H:i - d/m/Y', strtotime($exam['end_time'])) : '';
 ?>
 <!DOCTYPE html>
 <html lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= $gate_state === 'attempts_exceeded' ? 'Đã hết lượt làm bài' : 'Đề thi đã đóng' ?></title>
+    <title>Đề thi đã đóng</title>
 
 </head>
 <body>
     <div class="gate-card">
             <h2>🛑 Đề thi đã đóng</h2>
             <p>
-                Đề thi <strong><?= htmlspecialchars($exam['title'] ?? 'Bài thi', ENT_QUOTES, 'UTF-8') ?></strong>
+                Đề thi <strong><?= $safeTitle ?></strong>
                 đã kết thúc<?= $gate_end !== '' ? ' vào lúc <strong>' . htmlspecialchars($gate_end, ENT_QUOTES, 'UTF-8') . '</strong>' : '' ?>.
                 Bạn không thể bắt đầu lượt làm mới.
             </p>
@@ -110,7 +109,7 @@ endif;
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= htmlspecialchars($exam['title'] ?? 'Làm bài thi', ENT_QUOTES, 'UTF-8') ?></title>
+<title><?= $safeTitle ?></title>
 <link rel="stylesheet" href="/../assets/css/take_exam.css">
 <style>
 /* Sửa lỗi thanh tiêu đề/giờ bị lệch giữa màn hình: ghim lên đầu trang */
@@ -149,7 +148,7 @@ body > header {
 
 <header>
     <div class="exam-title">
-        <?= htmlspecialchars($exam['title'] ?? 'Bài thi', ENT_QUOTES, 'UTF-8') ?>
+        <?= $safeTitle ?>
     </div>
 
     <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap">

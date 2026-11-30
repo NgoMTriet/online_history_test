@@ -58,7 +58,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'delete' && !empty($_GET['exam
     exit;
 }
 
-// 2. XỬ LÝ SỬA ĐỀ THI & CẬP NHẬT DANH SÁCH CÂU HỎI TRONG ĐỀ
+// 2. XỬ LÝ SỬA THÔNG TIN ĐỀ THI (KHÔNG CHO SỬA CÂU HỎI TRONG ĐỀ)
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'edit_exam') {
     $exam_id = (int)($_POST['exam_id'] ?? 0);
     $title = trim($_POST['title'] ?? '');
@@ -77,72 +77,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'edit_
     $endTimeRaw = trim($_POST['end_time'] ?? '');
     $endTime = !empty($endTimeRaw) ? date('Y-m-d H:i:s', strtotime($endTimeRaw)) : null;
 
-    $rawQuestionIds = $_POST['question_ids'] ?? [];
-    if (!is_array($rawQuestionIds)) {
-        $rawQuestionIds = [];
-    }
-    $selectedQuestionIds = array_values(array_unique(array_filter(array_map('intval', $rawQuestionIds), fn($id) => $id > 0)));
-
-    if ($exam_id <= 0 || $title === '') {
+    if ($exam_id <= 0 || $title === '' || $duration <= 0) {
         $_SESSION['flash_message'] = "Dữ liệu không hợp lệ!";
         $_SESSION['flash_type'] = "error";
     } elseif ($startTime !== null && $endTime !== null && strtotime($endTime) <= strtotime($startTime)) {
         $_SESSION['flash_message'] = "⚠️ Thời gian đóng đề thi phải sau thời gian mở đề thi!";
         $_SESSION['flash_type'] = "error";
-    } elseif (empty($selectedQuestionIds)) {
-        $_SESSION['flash_message'] = "⚠️ Đề thi phải có ít nhất 1 câu hỏi!";
-        $_SESSION['flash_type'] = "error";
     } else {
         try {
-            // Kiểm tra đề thi có thuộc giáo viên này không và lấy grade, subject_id
             $stmtExamInfo = $conn->prepare("
-                SELECT e.exam_id, e.grade, e.subject_id, s.subject_name
-                FROM exam e
-                LEFT JOIN subjects s ON e.subject_id = s.subject_id
-                WHERE e.exam_id = :exam_id AND e.user_id = :user_id
+                SELECT exam_id
+                FROM exam
+                WHERE exam_id = :exam_id AND user_id = :user_id
                 LIMIT 1
             ");
             $stmtExamInfo->execute(['exam_id' => $exam_id, 'user_id' => $teacher_id]);
-            $examInfo = $stmtExamInfo->fetch(PDO::FETCH_ASSOC);
 
-            if (!$examInfo) {
+            if (!$stmtExamInfo->fetch(PDO::FETCH_ASSOC)) {
                 throw new Exception("Bạn không có quyền sửa đề thi này!");
             }
 
-            $examGrade = (int)$examInfo['grade'];
-            $examSubjectId = (int)($examInfo['subject_id'] ?? 0);
-            $examSubjectNorm = mb_strtolower(trim((string)($examInfo['subject_name'] ?? '')), 'UTF-8');
-
-            if ($examSubjectId > 0) {
-                $subjectMatchSql = "(t.subject_id = ? OR LOWER(TRIM(IFNULL(ts.subject_name, ''))) = ?)";
-                $subjectParams = [$examSubjectId, $examSubjectNorm];
-            } else {
-                $subjectMatchSql = "(t.subject_id IS NULL OR t.subject_id = 0)";
-                $subjectParams = [];
-            }
-
-            // Lọc chỉ giữ các question_id hợp lệ thuộc quyền sở hữu của giáo viên & đúng khối/môn
-            $placeholders = implode(',', array_fill(0, count($selectedQuestionIds), '?'));
-            $stmtValidQ = $conn->prepare("
-                SELECT q.question_id
-                FROM questions q
-                JOIN topics t ON q.topic_id = t.topic_id
-                LEFT JOIN subjects ts ON t.subject_id = ts.subject_id
-                WHERE t.grade = ?
-                  AND {$subjectMatchSql}
-                  AND q.user_id = ?
-                  AND q.question_id IN ($placeholders)
-            ");
-            $stmtValidQ->execute(array_merge([$examGrade], $subjectParams, [$teacher_id], $selectedQuestionIds));
-            $validQuestionIds = array_map('intval', $stmtValidQ->fetchAll(PDO::FETCH_COLUMN));
-
-            if (empty($validQuestionIds)) {
-                throw new Exception("Danh sách câu hỏi được chọn không hợp lệ!");
-            }
-
-            $conn->beginTransaction();
-
-            // Cập nhật thông tin chung & tổng số câu hỏi mới
             $stmt_update = $conn->prepare("
                 UPDATE exam
                 SET title = :title,
@@ -150,8 +104,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'edit_
                     duration = :duration,
                     start_time = :start_time,
                     end_time = :end_time,
-                    exam_password = :exam_password,
-                    total_questions = :total_questions
+                    exam_password = :exam_password
                 WHERE exam_id = :exam_id AND user_id = :user_id
             ");
 
@@ -162,31 +115,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'edit_
                 'start_time' => $startTime,
                 'end_time' => $endTime,
                 'exam_password' => $examPassword !== '' ? $examPassword : null,
-                'total_questions' => count($validQuestionIds),
                 'exam_id' => $exam_id,
                 'user_id' => $teacher_id
             ]);
 
-            // Cập nhật lại danh sách câu hỏi trong exam_questions
-            $stmtDelEq = $conn->prepare("DELETE FROM exam_questions WHERE exam_id = :exam_id");
-            $stmtDelEq->execute(['exam_id' => $exam_id]);
-
-            $stmtInsEq = $conn->prepare("INSERT INTO exam_questions (exam_id, question_id) VALUES (:exam_id, :question_id)");
-            foreach ($validQuestionIds as $qid) {
-                $stmtInsEq->execute([
-                    'exam_id' => $exam_id,
-                    'question_id' => $qid
-                ]);
-            }
-
-            $conn->commit();
-
-            $_SESSION['flash_message'] = "Cập nhật đề thi #{$exam_id} (" . count($validQuestionIds) . " câu hỏi) thành công!";
+            $_SESSION['flash_message'] = "Cập nhật thông tin đề thi #{$exam_id} thành công!";
             $_SESSION['flash_type'] = "success";
         } catch (Throwable $e) {
-            if ($conn->inTransaction()) {
-                $conn->rollBack();
-            }
             $_SESSION['flash_message'] = "Lỗi khi cập nhật đề thi: " . $e->getMessage();
             $_SESSION['flash_type'] = "error";
         }
@@ -227,15 +162,14 @@ $stmt = $conn->prepare("
 $stmt->execute(['user_id' => $teacher_id]);
 $avg_score = round((float)$stmt->fetchColumn(), 1);
 
-// 4. DANH SÁCH ĐỀ THI CỦA RIÊNG GIÁO VIÊN (KÈM SỐ LƯỢNG CHỦ ĐỀ & DANH SÁCH ID CÂU HỎI)
+// 4. DANH SÁCH ĐỀ THI CỦA RIÊNG GIÁO VIÊN
 $stmt_exams = $conn->prepare("
     SELECT 
         e.*, 
         s.subject_name,
         COUNT(DISTINCT er.result_id) AS total_attempts,
         COUNT(DISTINCT t.topic_id) AS topic_count,
-        GROUP_CONCAT(DISTINCT t.topic_name ORDER BY t.topic_name ASC SEPARATOR ', ') AS topic_names,
-        GROUP_CONCAT(DISTINCT eq.question_id ORDER BY eq.question_id ASC SEPARATOR ',') AS question_ids_str
+        GROUP_CONCAT(DISTINCT t.topic_name ORDER BY t.topic_name ASC SEPARATOR ', ') AS topic_names
     FROM exam e
     LEFT JOIN subjects s ON e.subject_id = s.subject_id
     LEFT JOIN exam_results er ON e.exam_id = er.exam_id
@@ -249,23 +183,3 @@ $stmt_exams = $conn->prepare("
 ");
 $stmt_exams->execute(['user_id' => $teacher_id]);
 $recent_exams = $stmt_exams->fetchAll(PDO::FETCH_ASSOC);
-
-// 5. LẤY NGÂN HÀNG CÂU HỎI CỦA GIÁO VIÊN ĐỂ PHỤC VỤ CHỈNH SỬA CÂU HỎI TRONG MODAL
-$stmt_bank = $conn->prepare("
-    SELECT 
-        q.question_id,
-        q.content,
-        q.difficulty,
-        t.topic_id,
-        t.topic_name,
-        t.grade,
-        IFNULL(t.subject_id, 0) AS subject_id,
-        LOWER(TRIM(IFNULL(ts.subject_name, ''))) AS subject_norm
-    FROM questions q
-    JOIN topics t ON q.topic_id = t.topic_id
-    LEFT JOIN subjects ts ON t.subject_id = ts.subject_id
-    WHERE q.user_id = :user_id
-    ORDER BY t.topic_name ASC, q.question_id DESC
-");
-$stmt_bank->execute(['user_id' => $teacher_id]);
-$teacher_questions_bank = $stmt_bank->fetchAll(PDO::FETCH_ASSOC);

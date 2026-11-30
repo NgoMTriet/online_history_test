@@ -8,6 +8,21 @@ require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../config/exam_attempts.php';
 
 /**
+ * CẤU HÌNH XÁO TRỘN
+ *   true  : mỗi lần tải lại trang (F5) câu hỏi và đáp án được xáo lại.
+ *   false : thứ tự cố định theo từng lượt thi, F5 vẫn giữ nguyên thứ tự cũ.
+ * Đáp án có is_fixed = 1 luôn nằm cuối cùng trong cả hai chế độ.
+ */
+$reshuffle_on_reload = true;
+
+/**
+ * true : đáp án có nội dung kiểu "Tất cả các ý trên đều đúng", "Không có đáp án nào đúng"
+ *        luôn được ghim ở cuối, kể cả câu hỏi cũ chưa có is_fixed = 1 trong CSDL.
+ * false: chỉ ghim đáp án có is_fixed = 1.
+ */
+$auto_pin_all_of_above = true;
+
+/**
  * Lý do KHÔNG cho bắt đầu lượt làm mới:
  *   ''                  -> được làm
  *   'exam_closed'       -> đề đã đóng
@@ -23,6 +38,74 @@ function exam_new_attempt_block_reason(PDO $conn, array $exam, int $user_id): st
     }
 
     return '';
+}
+
+/**
+ * Xáo trộn một mảng.
+ *   $seed = null  -> ngẫu nhiên thật sự (random_int), mỗi lần gọi ra một thứ tự khác.
+ *   $seed = số    -> cùng seed luôn ra cùng thứ tự.
+ */
+function exam_shuffle(array $items, ?int $seed = null): array
+{
+    $items = array_values($items);
+
+    if ($seed !== null) {
+        mt_srand($seed);
+    }
+
+    for ($i = count($items) - 1; $i > 0; $i--) {
+        $j = $seed !== null ? mt_rand(0, $i) : random_int(0, $i);
+        [$items[$i], $items[$j]] = [$items[$j], $items[$i]];
+    }
+
+    if ($seed !== null) {
+        mt_srand(); // trả bộ sinh số ngẫu nhiên về trạng thái bình thường
+    }
+
+    return $items;
+}
+
+/**
+ * Đáp án dạng "Tất cả các ý trên đều đúng", "Không có đáp án nào đúng"...
+ * (không bao gồm "Cả A và B" vì nội dung đó phụ thuộc chữ cái đáp án).
+ */
+function exam_looks_like_fixed(string $text): bool
+{
+    $text = mb_strtolower(trim($text), 'UTF-8');
+    if (class_exists('Normalizer')) {
+        $n = Normalizer::normalize($text, Normalizer::FORM_C);
+        if ($n !== false) { $text = $n; }
+    }
+    return (bool) preg_match(
+        '/tất cả.*(trên|đều)|không có (đáp án|phương án|ý) nào|all of the above|none of the above/u',
+        $text
+    );
+}
+
+/**
+ * Xáo trộn đáp án: đáp án thường được xáo, đáp án ghim (is_fixed = 1)
+ * luôn nằm cuối theo thứ tự gốc (ví dụ "Tất cả các ý trên đều đúng").
+ */
+function exam_shuffle_answers(array $answers, ?int $seed = null, bool $autoDetect = false): array
+{
+    $movable = [];
+    $fixed = [];
+
+    foreach ($answers as $a) {
+        $isFixed = !empty($a['is_fixed'])
+            || ($autoDetect && exam_looks_like_fixed((string) ($a['content'] ?? '')));
+
+        if ($isFixed) {
+            $fixed[] = $a;
+        } else {
+            $movable[] = $a;
+        }
+    }
+
+    $movable = exam_shuffle($movable, $seed);
+    usort($fixed, static fn($x, $y) => (int) $x['answer_id'] <=> (int) $y['answer_id']);
+
+    return array_merge($movable, $fixed);
 }
 
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
@@ -51,10 +134,11 @@ if (!$exam) {
     die('Đề thi không tồn tại!');
 }
 
+// Các biến dành cho giao diện (take_exam.php chỉ việc hiển thị)
 $gate_state = 'ready';
 $formattedStartTime = '';
 $safeTitle = htmlspecialchars((string) ($exam['title'] ?? 'Bài thi'), ENT_QUOTES, 'UTF-8');
-$password_error = '';
+$gate_end = !empty($exam['end_time']) ? date('H:i - d/m/Y', strtotime($exam['end_time'])) : '';
 $password_error = '';
 
 // 2. Kiểm tra thời gian mở đề
@@ -69,6 +153,7 @@ if (!empty($exam['start_time'])) {
         return;
     }
 }
+
 // 3. Kiểm tra lượt thi đang làm dở
 close_expired_attempts($conn);
 $in_progress = find_in_progress_attempt($conn, $user_id, $exam_id);
@@ -82,7 +167,6 @@ if (!$in_progress) {
     }
 }
 
-unset($_SESSION['exam_completed_' . $exam_id]);
 unset($_SESSION['exam_completed_' . $exam_id]);
 
 // 4. Kiểm tra mật khẩu đề thi
@@ -163,25 +247,28 @@ if ($in_progress) {
     }
 }
 
-// Xáo trộn theo mã lượt thi: tải lại trang (F5) vẫn ra đúng thứ tự cũ.
-mt_srand($attempt_id * 7919 + 13);
-shuffle($raw_questions);
+// 6. Xáo trộn câu hỏi
+// $base_seed = null  -> xáo lại mỗi lần tải trang
+// $base_seed = số    -> cố định theo mã lượt thi (F5 vẫn ra thứ tự cũ)
+$base_seed = $reshuffle_on_reload ? null : ($attempt_id * 7919 + 13);
+$raw_questions = exam_shuffle($raw_questions, $base_seed);
 
-// 6. Lấy danh sách đáp án
+// 7. Lấy danh sách đáp án và xáo trộn (đáp án is_fixed luôn ở cuối)
 $stmt_ans = $conn->prepare(
     'SELECT * FROM answers WHERE question_id = :q_id ORDER BY answer_id'
 );
 
 $questions_for_client = [];
+$labels = ['A', 'B', 'C', 'D'];
 
 foreach ($raw_questions as $q) {
     $stmt_ans->execute(['q_id' => $q['question_id']]);
     $answers = $stmt_ans->fetchAll(PDO::FETCH_ASSOC);
 
-    shuffle($answers);
+    $answer_seed = $base_seed === null ? null : $base_seed + ((int) $q['question_id'] * 31);
+    $answers = exam_shuffle_answers($answers, $answer_seed, $auto_pin_all_of_above);
 
     $options = [];
-    $labels = ['A', 'B', 'C', 'D'];
 
     foreach ($answers as $idx => $a) {
         $options[] = [
@@ -197,6 +284,3 @@ foreach ($raw_questions as $q) {
         'options' => $options
     ];
 }
-
-// Trả bộ sinh số ngẫu nhiên về trạng thái bình thường.
-mt_srand();

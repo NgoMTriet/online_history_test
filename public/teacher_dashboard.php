@@ -200,9 +200,9 @@ $examTypeBadges = [
         </div>
     </div>
 
-    <!-- MODAL EDIT (THÔNG TIN CHUNG + CHỈNH SỬA CÂU HỎI TRONG ĐỀ) -->
+    <!-- MODAL EDIT (CHỈ SỬA THÔNG TIN CHUNG CỦA ĐỀ THI, KHÔNG SỬA CÂU HỎI) -->
     <div class="modal-overlay" id="editModal">
-        <div class="modal-card modal-lg">
+        <div class="modal-card">
             <div class="modal-header">
                 <h3>✏️ Chỉnh sửa Đề thi <span id="modalExamId"></span></h3>
                 <button type="button" class="modal-close" onclick="closeEditModal()">&times;</button>
@@ -250,29 +250,14 @@ $examTypeBadges = [
                         <input type="text" id="edit_password" name="exam_password" placeholder="Để trống nếu không đặt mật khẩu">
                     </div>
 
-                    <!-- PHẦN CHỈNH SỬA CÂU HỎI TRONG ĐỀ -->
-                    <div class="form-group" style="margin-top: 14px;">
-                        <label>📝 Danh sách câu hỏi trong đề (<span id="editSelectedQCount">0</span> câu đang chọn)</label>
-                        <div style="font-size: 13px; color: #475569; margin-bottom: 6px;">
-                            📖 Chủ đề đã chọn: <strong id="editSelectedTopicsPreview">Chưa có</strong>
-                        </div>
-                        <div class="edit-q-box">
-                            <div class="edit-q-toolbar">
-                                <select id="editTopicFilter" style="max-width: 240px; padding: 6px 10px; font-size: 13px;">
-                                    <option value="0">-- Tất cả chủ đề --</option>
-                                </select>
-                                <input type="text" id="editQuestionSearch" placeholder="🔎 Tìm nội dung câu hỏi..." style="max-width: 260px; padding: 6px 10px; font-size: 13px;">
-                            </div>
-                            <div class="edit-q-list" id="editQuestionsContainer">
-                                <!-- Render bằng JS theo khối lớp & môn học của đề -->
-                            </div>
-                        </div>
+                    <div style="padding: 10px 14px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; color: #475569; font-size: 13px;">
+                        🔒 Danh sách câu hỏi trong đề (<strong id="editTotalQuestionsInfo">0</strong> câu) được khóa chỉnh sửa để đảm bảo tính nhất quán dữ liệu bài làm.
                     </div>
                 </div>
 
                 <div class="modal-footer">
                     <button type="button" class="btn-secondary" onclick="closeEditModal()">Hủy</button>
-                    <button type="submit" class="btn-primary">💾 Cập nhật thay đổi</button>
+                    <button type="submit" class="btn-primary">Cập nhật thay đổi</button>
                 </div>
             </form>
         </div>
@@ -320,137 +305,7 @@ $examTypeBadges = [
         }
     });
 
-    const teacherQuestionsBank = <?= json_encode($teacher_questions_bank, JSON_UNESCAPED_UNICODE) ?>;
     const editModal = document.getElementById('editModal');
-    const editQuestionsContainer = document.getElementById('editQuestionsContainer');
-    const editTopicFilter = document.getElementById('editTopicFilter');
-    const editQuestionSearch = document.getElementById('editQuestionSearch');
-    const editSelectedQCount = document.getElementById('editSelectedQCount');
-    const editSelectedTopicsPreview = document.getElementById('editSelectedTopicsPreview');
-
-    let currentModalSelectedIds = new Set();
-
-    function escapeHtml(str) {
-        return String(str ?? '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#039;');
-    }
-
-    function updateEditTopicSummary() {
-        const selectedTopics = new Set();
-        teacherQuestionsBank.forEach(q => {
-            if (currentModalSelectedIds.has(Number(q.question_id)) && q.topic_name) {
-                selectedTopics.add(q.topic_name);
-            }
-        });
-
-        editSelectedQCount.textContent = currentModalSelectedIds.size;
-
-        const topicsArr = Array.from(selectedTopics);
-        if (topicsArr.length === 0) {
-            editSelectedTopicsPreview.textContent = 'Chưa chọn câu hỏi nào';
-        } else if (topicsArr.length >= 2) {
-            editSelectedTopicsPreview.textContent = `Chủ đề tổng hợp (${topicsArr.join(', ')})`;
-        } else {
-            editSelectedTopicsPreview.textContent = topicsArr[0];
-        }
-    }
-
-    function filterEditQuestionsList() {
-        const topicId = editTopicFilter.value;
-        const kw = editQuestionSearch.value.trim().toLowerCase();
-
-        document.querySelectorAll('#editQuestionsContainer .edit-q-item').forEach(item => {
-            const matchTopic = (topicId === '0' || item.dataset.topicId === topicId);
-            const matchKw = item.dataset.search.includes(kw);
-            item.style.display = (matchTopic && matchKw) ? 'flex' : 'none';
-        });
-    }
-
-    function renderEditQuestions(exam) {
-        const examGrade = Number(exam.grade || 0);
-        const examSubjId = Number(exam.subject_id || 0);
-        const examSubjName = String(exam.subject_name || '').trim().toLowerCase();
-        const isHistory = (examSubjId <= 0 || examSubjName.includes('lịch sử'));
-
-        currentModalSelectedIds = new Set(
-            String(exam.question_ids_str || '')
-                .split(',')
-                .map(s => Number(s.trim()))
-                .filter(n => n > 0)
-        );
-
-        const eligibleQuestions = teacherQuestionsBank.filter(q => {
-            if (Number(q.grade) !== examGrade) return false;
-            const qSubjId = Number(q.subject_id || 0);
-            const qSubjNorm = String(q.subject_norm || '').trim().toLowerCase();
-
-            if (examSubjId > 0) {
-                return qSubjId === examSubjId || (examSubjName !== '' && qSubjNorm === examSubjName);
-            }
-            return qSubjId === 0;
-        });
-
-        // Tạo dropdown lọc chủ đề
-        const topicsMap = new Map();
-        eligibleQuestions.forEach(q => {
-            topicsMap.set(String(q.topic_id), q.topic_name);
-        });
-
-        editTopicFilter.innerHTML = '<option value="0">-- Tất cả chủ đề --</option>';
-        topicsMap.forEach((name, id) => {
-            const opt = document.createElement('option');
-            opt.value = id;
-            opt.textContent = name;
-            editTopicFilter.appendChild(opt);
-        });
-        editQuestionSearch.value = '';
-
-        if (eligibleQuestions.length === 0) {
-            editQuestionsContainer.innerHTML = '<div style="color:#64748b; padding:12px; text-align:center;">Không có câu hỏi nào thuộc khối lớp và môn học này.</div>';
-            updateEditTopicSummary();
-            return;
-        }
-
-        const diffLabels = { EASY: 'Dễ', MEDIUM: 'TB', HARD: 'Khó' };
-        editQuestionsContainer.innerHTML = eligibleQuestions.map(q => {
-            const qid = Number(q.question_id);
-            const checked = currentModalSelectedIds.has(qid) ? 'checked' : '';
-            const diff = String(q.difficulty || 'EASY').toUpperCase();
-            const searchStr = `${q.content} ${q.topic_name}`.toLowerCase();
-
-            return `
-                <label class="edit-q-item" data-topic-id="${escapeHtml(q.topic_id)}" data-search="${escapeHtml(searchStr)}">
-                    <input type="checkbox" name="question_ids[]" value="${qid}" ${checked}>
-                    <div>
-                        <span class="diff-pill diff-${escapeHtml(diff)}">${diffLabels[diff] || 'Dễ'}</span>
-                        <strong>[${escapeHtml(q.topic_name)}]</strong>
-                        <span>${escapeHtml(q.content)}</span>
-                    </div>
-                </label>
-            `;
-        }).join('');
-
-        editQuestionsContainer.querySelectorAll('input[type="checkbox"]').forEach(cb => {
-            cb.addEventListener('change', function() {
-                const id = Number(this.value);
-                if (this.checked) {
-                    currentModalSelectedIds.add(id);
-                } else {
-                    currentModalSelectedIds.delete(id);
-                }
-                updateEditTopicSummary();
-            });
-        });
-
-        updateEditTopicSummary();
-    }
-
-    editTopicFilter.addEventListener('change', filterEditQuestionsList);
-    editQuestionSearch.addEventListener('input', filterEditQuestionsList);
 
     function openEditModal(exam) {
         document.getElementById('modalExamId').textContent = '#' + exam.exam_id;
@@ -461,8 +316,8 @@ $examTypeBadges = [
         document.getElementById('edit_password').value = exam.exam_password || '';
         document.getElementById('edit_start_time').value = exam.start_time ? formatDateTimeLocal(exam.start_time) : '';
         document.getElementById('edit_end_time').value = exam.end_time ? formatDateTimeLocal(exam.end_time) : '';
+        document.getElementById('editTotalQuestionsInfo').textContent = exam.total_questions || 0;
 
-        renderEditQuestions(exam);
         editModal.classList.add('active');
     }
 
@@ -485,11 +340,6 @@ $examTypeBadges = [
         if (startVal && endVal && new Date(endVal) <= new Date(startVal)) {
             e.preventDefault();
             alert('⚠️ Thời gian đóng đề thi phải sau thời gian mở đề thi!');
-            return;
-        }
-        if (currentModalSelectedIds.size === 0) {
-            e.preventDefault();
-            alert('⚠️ Đề thi phải có ít nhất 1 câu hỏi!');
         }
     });
     </script>
