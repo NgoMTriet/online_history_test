@@ -2,348 +2,388 @@
    1. RESET & BASE STYLES
    ========================================================================== */
 * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
 }
 
-body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
-               background: #f1f5f9; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #0f172a; }
-        .gate-card { max-width: 440px; margin: 20px; padding: 32px 28px; text-align: center;
-                     background: #fff; border-radius: 14px; box-shadow: 0 10px 30px rgba(15, 23, 42, .08); }
-        .gate-card h2 { margin: 0 0 12px; font-size: 22px; }
-        .gate-card p { margin: 0 0 22px; color: #475569; line-height: 1.6; }
-        .gate-btn { display: inline-block; padding: 10px 22px; border-radius: 8px; background: #4f46e5;
-                    color: #fff; text-decoration: none; font-weight: 600; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f1f5f9;
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  color: #0f172a;
+}
+.gate-card {
+  max-width: 440px;
+  margin: 20px;
+  padding: 32px 28px;
+  text-align: center;
+  background: #fff;
+  border-radius: 14px;
+  box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+}
+.gate-card h2 {
+  margin: 0 0 12px;
+  font-size: 22px;
+}
+.gate-card p {
+  margin: 0 0 22px;
+  color: #475569;
+  line-height: 1.6;
+}
+.gate-btn {
+  display: inline-block;
+  padding: 10px 22px;
+  border-radius: 8px;
+  background: #4f46e5;
+  color: #fff;
+  text-decoration: none;
+  font-weight: 600;
+}
 body.fs-locked {
-    overflow: hidden;
+  overflow: hidden;
 }
 
 /* ==========================================================================
    2. COMMON & AUTH CARDS (Trang nhập password / Hết lượt / Chưa đến giờ)
    ========================================================================== */
 .card {
-    background: #ffffff;
-    padding: 35px;
-    border-radius: 12px;
-    text-align: center;
-    max-width: 440px;
-    width: 90%;
-    margin: 60px auto;
-    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+  background: #ffffff;
+  padding: 35px;
+  border-radius: 12px;
+  text-align: center;
+  max-width: 440px;
+  width: 90%;
+  margin: 60px auto;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
 }
 
 .card h2 {
-    margin-bottom: 15px;
-    color: #1e293b;
+  margin-bottom: 15px;
+  color: #1e293b;
 }
 
 .card p {
-    color: #475569;
-    line-height: 1.6;
-    margin-bottom: 20px;
+  color: #475569;
+  line-height: 1.6;
+  margin-bottom: 20px;
 }
 
 .form-input {
-    width: 100%;
-    padding: 12px;
-    margin-bottom: 15px;
-    border: 1px solid #cbd5e1;
-    border-radius: 8px;
-    font-size: 15px;
-    outline: none;
-    transition: border-color 0.2s;
+  width: 100%;
+  padding: 12px;
+  margin-bottom: 15px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 0.2s;
 }
 
 .form-input:focus {
-    border-color: #2563eb;
+  border-color: #2563eb;
 }
 
 .btn {
-    display: inline-block;
-    padding: 12px 24px;
-    background: #3498db;
-    color: #ffffff;
-    text-decoration: none;
-    border-radius: 8px;
-    font-weight: 600;
-    transition: background 0.2s;
+  display: inline-block;
+  padding: 12px 24px;
+  background: #3498db;
+  color: #ffffff;
+  text-decoration: none;
+  border-radius: 8px;
+  font-weight: 600;
+  transition: background 0.2s;
 }
 
 .btn:hover {
-    background: #2980b9;
+  background: #2980b9;
 }
 
 .btn-submit {
-    width: 100%;
-    padding: 12px;
-    background: #2563eb;
-    color: #ffffff;
-    border: none;
-    border-radius: 8px;
-    font-size: 15px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: background 0.2s;
+  width: 100%;
+  padding: 12px;
+  background: #2563eb;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s;
 }
 
 .btn-submit:hover {
-    background: #1d4ed8;
+  background: #1d4ed8;
 }
 
 .error-msg {
-    color: #dc2626;
-    background: #fef2f2;
-    padding: 10px;
-    border-radius: 6px;
-    margin-bottom: 15px;
-    font-size: 14px;
-    border: 1px solid #fecaca;
+  color: #dc2626;
+  background: #fef2f2;
+  padding: 10px;
+  border-radius: 6px;
+  margin-bottom: 15px;
+  font-size: 14px;
+  border: 1px solid #fecaca;
 }
 
 /* ==========================================================================
    3. HEADER & TIMER
    ========================================================================== */
 header {
-    background: #2c3e50;
-    color: #ffffff;
-    padding: 15px 30px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 15px;
-    position: sticky;
-    top: 0;
-    z-index: 1000;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  background: #2c3e50;
+  color: #ffffff;
+  padding: 15px 30px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
 }
 
 .exam-title {
-    font-size: 1.2rem;
-    font-weight: bold;
+  font-size: 1.2rem;
+  font-weight: bold;
 }
 
 .timer-box {
-    background: #e74c3c;
-    color: #ffffff;
-    padding: 9px 18px;
-    border-radius: 25px;
-    font-weight: bold;
-    white-space: nowrap;
-    font-size: 18px;
-    box-shadow: 0 3px 10px rgba(231, 76, 60, 0.2);
+  background: #e74c3c;
+  color: #ffffff;
+  padding: 9px 18px;
+  border-radius: 25px;
+  font-weight: bold;
+  white-space: nowrap;
+  font-size: 18px;
+  box-shadow: 0 3px 10px rgba(231, 76, 60, 0.2);
 }
 
 .btn-exit-header {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    background: #ffffff;
-    color: #dc2626;
-    border: 1px solid rgba(255, 255, 255, 0.55);
-    text-decoration: none;
-    padding: 9px 17px;
-    border-radius: 999px;
-    font-weight: 700;
-    white-space: nowrap;
-    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
-    transition: background 0.2s, color 0.2s, transform 0.2s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  background: #ffffff;
+  color: #dc2626;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  text-decoration: none;
+  padding: 9px 17px;
+  border-radius: 999px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+  transition:
+    background 0.2s,
+    color 0.2s,
+    transform 0.2s;
 }
 
 .btn-exit-header:hover {
-    background: #dc2626;
-    color: #ffffff;
-    transform: translateY(-1px);
+  background: #dc2626;
+  color: #ffffff;
+  transform: translateY(-1px);
 }
 
 /* ==========================================================================
    4. EXAM LAYOUT & QUESTIONS
    ========================================================================== */
 .container {
-    max-width: 1250px;
-    margin: 30px auto;
-    padding: 0 20px;
+  max-width: 1250px;
+  margin: 30px auto;
+  padding: 0 20px;
 }
 
 .exam-layout {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 270px;
-    gap: 24px;
-    align-items: start;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 270px;
+  gap: 24px;
+  align-items: start;
 }
 
 .exam-main {
-    min-width: 0;
+  min-width: 0;
 }
 
 .question-card {
-    background: #ffffff;
-    border-radius: 8px;
-    padding: 20px;
-    margin-bottom: 20px;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
-    scroll-margin-top: 90px;
-    transition: border-color 0.2s;
+  background: #ffffff;
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+  scroll-margin-top: 90px;
+  transition: border-color 0.2s;
 }
 
 .question-card.missing-answer {
-    border: 1px solid #fca5a5;
+  border: 1px solid #fca5a5;
 }
 
 .question-title {
-    font-weight: 600;
-    font-size: 1.1rem;
-    margin-bottom: 15px;
-    color: #2c3e50;
-    line-height: 1.5;
+  font-weight: 600;
+  font-size: 1.1rem;
+  margin-bottom: 15px;
+  color: #2c3e50;
+  line-height: 1.5;
 }
 
 .options-list {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .option-item {
-    display: flex;
-    align-items: center;
-    padding: 12px 15px;
-    border: 1px solid #ddd;
-    border-radius: 6px;
-    cursor: pointer;
-    line-height: 1.5;
-    transition: background 0.2s, border-color 0.2s;
+  display: flex;
+  align-items: center;
+  padding: 12px 15px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  cursor: pointer;
+  line-height: 1.5;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
 }
 
 .option-item:hover {
-    background: #f8f9fa;
-    border-color: #cbd5e1;
+  background: #f8f9fa;
+  border-color: #cbd5e1;
 }
 
 .option-item input {
-    flex-shrink: 0;
-    cursor: pointer;
+  flex-shrink: 0;
+  cursor: pointer;
 }
 
 /* ==========================================================================
    5. SIDEBAR & QUESTION NAVIGATION
    ========================================================================== */
 .question-sidebar {
-    position: sticky;
-    top: 90px;
-    align-self: start;
+  position: sticky;
+  top: 90px;
+  align-self: start;
 }
 
 .question-navigation {
-    background: #ffffff;
-    padding: 18px;
-    border-radius: 12px;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.07);
+  background: #ffffff;
+  padding: 18px;
+  border-radius: 12px;
+  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.07);
 }
 
 .question-navigation h3 {
-    margin-bottom: 14px;
-    color: #2c3e50;
-    font-size: 17px;
+  margin-bottom: 14px;
+  color: #2c3e50;
+  font-size: 17px;
 }
 
 .question-grid {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .question-number {
-    width: 100%;
-    height: 40px;
-    border: 1px solid #fca5a5;
-    border-radius: 8px;
-    background: #fee2e2;
-    color: #b91c1c;
-    font-weight: bold;
-    cursor: pointer;
-    transition: all 0.2s;
+  width: 100%;
+  height: 40px;
+  border: 1px solid #fca5a5;
+  border-radius: 8px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.2s;
 }
 
 .question-number.answered {
-    background: #dcfce7;
-    border-color: #86efac;
-    color: #166534;
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #166534;
 }
 
 .question-number.current {
-    outline: 3px solid #93c5fd;
-    border-color: #2563eb;
+  outline: 3px solid #93c5fd;
+  border-color: #2563eb;
 }
 
 .question-number.unanswered-warning {
-    animation: warningPulse 1s ease-in-out 2;
-    border: 2px solid #dc2626;
+  animation: warningPulse 1s ease-in-out 2;
+  border: 2px solid #dc2626;
 }
 
 @keyframes warningPulse {
-    50% {
-        background: #fca5a5;
-        transform: scale(1.06);
-    }
+  50% {
+    background: #fca5a5;
+    transform: scale(1.06);
+  }
 }
 
 .question-progress {
-    font-size: 13px;
-    color: #475569;
-    margin-top: 12px;
+  font-size: 13px;
+  color: #475569;
+  margin-top: 12px;
 }
 
 .question-legend {
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-    margin-top: 16px;
-    font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 16px;
+  font-size: 13px;
 }
 
 .question-legend span {
-    display: flex;
-    align-items: center;
-    gap: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .legend-box {
-    width: 13px;
-    height: 13px;
-    display: inline-block;
-    border-radius: 3px;
-    flex-shrink: 0;
+  width: 13px;
+  height: 13px;
+  display: inline-block;
+  border-radius: 3px;
+  flex-shrink: 0;
 }
 
 .submit-exam-container {
-    margin-top: 20px;
+  margin-top: 20px;
 }
 
 .submit-exam-btn {
-    width: 100%;
-    padding: 13px 15px;
-    background: #16a34a;
-    color: #ffffff;
-    border: none;
-    border-radius: 8px;
-    font-size: 16px;
-    font-weight: bold;
-    cursor: pointer;
-    transition: background 0.2s, transform 0.2s;
+  width: 100%;
+  padding: 13px 15px;
+  background: #16a34a;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: bold;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    transform 0.2s;
 }
 
 .submit-exam-btn:hover {
-    background: #15803d;
-    transform: translateY(-1px);
+  background: #15803d;
+  transform: translateY(-1px);
 }
 
 .submit-exam-btn:disabled {
-    opacity: 0.65;
-    cursor: wait;
-    transform: none;
+  opacity: 0.65;
+  cursor: wait;
+  transform: none;
 }
 
 /* ==========================================================================
@@ -351,249 +391,276 @@ header {
    ========================================================================== */
 .exit-modal,
 .submit-modal {
-    display: none;
-    position: fixed;
-    inset: 0;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    background: rgba(15, 23, 42, 0.68);
-    backdrop-filter: blur(3px);
+  display: none;
+  position: fixed;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(15, 23, 42, 0.68);
+  backdrop-filter: blur(3px);
 }
 
 .exit-modal {
-    z-index: 10000;
+  z-index: 10000;
 }
 
 .submit-modal {
-    z-index: 11000;
+  z-index: 11000;
 }
 
 .exit-modal.show,
 .submit-modal.show {
-    display: flex;
+  display: flex;
 }
 
 .exit-modal-content,
 .submit-modal-content {
-    width: 100%;
-    max-width: 440px;
-    padding: 30px;
-    border-radius: 18px;
-    background: #ffffff;
-    text-align: center;
-    box-shadow: 0 22px 65px rgba(0, 0, 0, 0.28);
-    animation: modalAppear 0.22s ease-out;
+  width: 100%;
+  max-width: 440px;
+  padding: 30px;
+  border-radius: 18px;
+  background: #ffffff;
+  text-align: center;
+  box-shadow: 0 22px 65px rgba(0, 0, 0, 0.28);
+  animation: modalAppear 0.22s ease-out;
 }
 
 .exit-modal-icon,
 .submit-modal-icon {
-    display: grid;
-    place-items: center;
-    width: 62px;
-    height: 62px;
-    margin: 0 auto 15px;
-    border-radius: 50%;
-    font-size: 30px;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  margin: 0 auto 15px;
+  border-radius: 50%;
+  font-size: 30px;
 }
 
 .exit-modal-icon {
-    background: #fff1f2;
-    color: #dc2626;
+  background: #fff1f2;
+  color: #dc2626;
 }
 
 .submit-modal-icon {
-    background: #dcfce7;
-    color: #16a34a;
+  background: #dcfce7;
+  color: #16a34a;
 }
 
 .exit-modal-content h2,
 .submit-modal-content h2 {
-    margin: 0 0 12px;
-    color: #1e293b;
-    font-size: 22px;
+  margin: 0 0 12px;
+  color: #1e293b;
+  font-size: 22px;
 }
 
 .exit-modal-content p,
 .submit-modal-content p {
-    margin: 7px 0;
-    color: #475569;
-    line-height: 1.6;
-    font-size: 15px;
+  margin: 7px 0;
+  color: #475569;
+  line-height: 1.6;
+  font-size: 15px;
 }
 
 .exit-modal-content .exit-warning {
-    color: #dc2626;
-    font-size: 13px;
+  color: #dc2626;
+  font-size: 13px;
 }
 
 .exit-modal-actions,
 .submit-modal-actions {
-    display: flex;
-    gap: 12px;
-    margin-top: 24px;
+  display: flex;
+  gap: 12px;
+  margin-top: 24px;
 }
 
 .exit-modal-actions button,
 .submit-modal-actions button {
-    flex: 1;
-    min-height: 44px;
-    padding: 10px 14px;
-    border: 0;
-    border-radius: 10px;
-    font-size: 14px;
-    font-weight: 700;
-    cursor: pointer;
-    transition: filter 0.2s, transform 0.2s;
+  flex: 1;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    filter 0.2s,
+    transform 0.2s;
 }
 
 .exit-modal-actions button:hover,
 .submit-modal-actions button:hover {
-    filter: brightness(0.95);
-    transform: translateY(-1px);
+  filter: brightness(0.95);
+  transform: translateY(-1px);
 }
 
 .btn-stay,
 .btn-cancel-submit {
-    background: #e2e8f0;
-    color: #334155;
+  background: #e2e8f0;
+  color: #334155;
 }
 
 .btn-confirm-exit {
-    background: #dc2626;
-    color: #ffffff;
+  background: #dc2626;
+  color: #ffffff;
 }
 
 .btn-confirm-submit {
-    background: #16a34a;
-    color: #ffffff;
+  background: #16a34a;
+  color: #ffffff;
 }
 
 @keyframes modalAppear {
-    from {
-        opacity: 0;
-        transform: translateY(10px) scale(0.97);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-    }
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 /* ==========================================================================
    7. FULLSCREEN GATE (#fs-gate)
    ========================================================================== */
 #fs-gate {
-    display: none;
-    position: fixed;
-    inset: 0;
-    z-index: 99999;
-    align-items: center;
-    justify-content: center;
-    padding: 20px;
-    background: rgba(20, 30, 40, 0.96);
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(20, 30, 40, 0.96);
 }
 
 #fs-gate.show {
-    display: flex;
+  display: flex;
 }
 
 .fs-gate-card {
-    width: 100%;
-    max-width: 440px;
-    padding: 32px 28px;
-    border-radius: 14px;
-    background: #ffffff;
-    text-align: center;
-    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
+  width: 100%;
+  max-width: 440px;
+  padding: 32px 28px;
+  border-radius: 14px;
+  background: #ffffff;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
 }
 
 .fs-gate-card h2 {
-    margin-bottom: 10px;
-    color: #2c3e50;
-    font-size: 1.35rem;
+  margin-bottom: 10px;
+  color: #2c3e50;
+  font-size: 1.35rem;
 }
 
 .fs-gate-card p {
-    margin-bottom: 16px;
-    color: #555;
-    line-height: 1.6;
-    font-size: 0.97rem;
+  margin-bottom: 16px;
+  color: #555;
+  line-height: 1.6;
+  font-size: 0.97rem;
 }
 
 .fs-gate-warn {
-    display: none;
-    padding: 10px 12px;
-    border-radius: 8px;
-    background: #fdecea;
-    color: #b3261e;
-    font-weight: 600;
+  display: none;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fdecea;
+  color: #b3261e;
+  font-weight: 600;
 }
 
 .fs-gate-warn.show {
-    display: block;
+  display: block;
 }
 
 #fs-start-btn {
-    width: 100%;
-    min-height: 48px;
-    border: none;
-    border-radius: 8px;
-    background: #2563eb;
-    color: #ffffff;
-    font-size: 1rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: background 0.2s;
+  width: 100%;
+  min-height: 48px;
+  border: none;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s;
 }
 
 #fs-start-btn:hover {
-    background: #1d4ed8;
+  background: #1d4ed8;
 }
 
 /* ==========================================================================
    8. RESPONSIVE MEDIA QUERIES
    ========================================================================== */
 @media (max-width: 800px) {
-    .exam-layout {
-        grid-template-columns: 1fr;
-    }
+  .exam-layout {
+    grid-template-columns: 1fr;
+  }
 
-    .question-sidebar {
-        position: static;
-        grid-row: 1;
-    }
+  .question-sidebar {
+    position: static;
+    grid-row: 1;
+  }
 
-    .question-grid {
-        grid-template-columns: repeat(6, minmax(0, 1fr));
-    }
+  .question-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
 
-    .container {
-        margin: 18px auto;
-        padding: 0 12px;
-    }
+  .container {
+    margin: 18px auto;
+    padding: 0 12px;
+  }
 
-    header {
-        padding: 12px 15px;
-        flex-wrap: wrap;
-    }
+  header {
+    padding: 12px 15px;
+    flex-wrap: wrap;
+  }
 
-    .exam-title {
-        font-size: 1rem;
-    }
+  .exam-title {
+    font-size: 1rem;
+  }
 
-    .timer-box {
-        font-size: 13px;
-        padding: 7px 10px;
-    }
+  .timer-box {
+    font-size: 13px;
+    padding: 7px 10px;
+  }
 
-    .btn-exit-header {
-        padding: 7px 10px;
-        font-size: 13px;
-    }
+  .btn-exit-header {
+    padding: 7px 10px;
+    font-size: 13px;
+  }
 
-    .exit-modal-actions,
-    .submit-modal-actions {
-        flex-direction: column;
-    }
+  .exit-modal-actions,
+  .submit-modal-actions {
+    flex-direction: column;
+  }
+}
+
+/* ==========================================================================
+   9. TRANG LÀM BÀI CHÍNH (body.exam-page)
+   Các trang phụ (nhập mật khẩu, chưa đến giờ, đề đã đóng) vẫn căn giữa;
+   trang làm bài thì xếp nội dung từ trên xuống và ghim thanh tiêu đề.
+   ========================================================================== */
+body.exam-page {
+  display: block;
+}
+
+body.exam-page > header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 24px;
+  background: #2c3e50;
+  color: #ffffff;
 }

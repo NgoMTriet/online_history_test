@@ -9,131 +9,6 @@ include __DIR__ . '/../includes/teacher_sidebar.php';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quản lý ngân hàng câu hỏi | EXAM365</title>
     <link rel="stylesheet" href="../assets/css/UI_teacher.css">
-    <style>
-        /* Cải thiện hiển thị bảng ngân hàng câu hỏi & 4 đáp án */
-        .qb-table {
-            font-size: 13.5px !important;
-        }
-        .qb-table td {
-            vertical-align: top;
-        }
-        .qb-table th.col-center,
-        .qb-table td.col-center {
-            text-align: center;
-            vertical-align: middle;
-        }
-        .qb-options-grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 6px 10px;
-            margin-top: 8px;
-        }
-        .qb-opt {
-            padding: 6px 10px;
-            border-radius: 8px;
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            color: #334155;
-            font-size: 13px;
-            line-height: 1.4;
-        }
-        .qb-opt.is-correct {
-            background: #dcfce7;
-            border-color: #86efac;
-            color: #14532d;
-            font-weight: 600;
-        }
-        .qb-opt-code {
-            display: inline-block;
-            font-weight: 800;
-            margin-right: 4px;
-        }
-        .qb-correct-tag {
-            display: inline-block;
-            margin-left: 6px;
-            padding: 1px 6px;
-            border-radius: 6px;
-            background: #16a34a;
-            color: #fff;
-            font-size: 11px;
-            font-weight: 700;
-        }
-        .qb-explanation {
-            margin-top: 8px;
-            padding: 7px 10px;
-            border-radius: 8px;
-            background: #eff6ff;
-            color: #1e3a8a;
-            font-size: 12.5px;
-        }
-        .qb-diff-col {
-            min-width: 145px;
-            text-align: center;
-            vertical-align: middle !important;
-            white-space: nowrap;
-        }
-        .qb-diff-col .q-badge {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            padding: 6px 12px;
-            border-radius: 999px;
-            font-size: 12.5px;
-            font-weight: 700;
-            line-height: 1.2;
-            white-space: nowrap;
-        }
-        .qb-actions {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
-            min-width: 95px;
-            margin: 0 auto;
-        }
-        .qb-actions .btn-edit,
-        .qb-actions form {
-            width: 100%;
-            max-width: 95px;
-        }
-        .qb-actions .btn-edit,
-        .qb-actions .btn-delete {
-            margin-left: 0;
-            text-align: center;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 4px;
-            padding: 6px 10px;
-            font-size: 13px;
-            border: 1px solid transparent;
-        }
-        .qb-actions .btn-edit {
-            background: #fef3c7;
-            border-color: #fde68a;
-        }
-        .qb-actions .btn-delete {
-            background: #ffe4e6;
-            border-color: #fecdd3;
-        }
-        .filter-bar {
-            background: #f8fafc;
-            border: 1px solid #e2e8f0;
-            border-radius: 12px;
-            padding: 16px;
-            margin-bottom: 18px;
-        }
-        @media (max-width: 768px) {
-            .qb-options-grid {
-                grid-template-columns: 1fr;
-            }
-            .qb-actions {
-                flex-direction: row;
-                max-width: none;
-            }
-        }
-    </style>
     <script>
         function onGradeChange(select) {
             window.location.href = '?grade=' + encodeURIComponent(select.value);
@@ -280,7 +155,7 @@ include __DIR__ . '/../includes/teacher_sidebar.php';
                 </div>
 
                 <div class="form-footer">
-                    <button type="submit" class="btn btn-success">📥 Import câu hỏi</button>
+                    <button type="submit" class="btn btn-success">Import câu hỏi</button>
                 </div>
             </form>
         </section>
@@ -327,12 +202,21 @@ include __DIR__ . '/../includes/teacher_sidebar.php';
                 <div class="grid-2">
                     <div class="form-group">
                         <label for="correct_option">Đáp án đúng</label>
-                        <select id="correct_option" name="correct_option" required>
+                        <select id="correct_option" name="correct_option" required onchange="onCorrectSelectChange('manual')">
                             <option value="A">Đáp án A</option>
                             <option value="B">Đáp án B</option>
                             <option value="C">Đáp án C</option>
                             <option value="D">Đáp án D</option>
                         </select>
+
+                        <!-- Ô TICK GHIM DƯỚI Ô ĐÁP ÁN ĐÚNG -->
+                        <label class="fix-option-checkbox" for="is_fixed_correct">
+                            <input type="checkbox" id="is_fixed_correct" name="is_fixed" value="1" onchange="onFixCheckboxToggle('manual')">
+                            <span>📌 Ghim đáp án đúng (Tất cả ý trên đều đúng)</span>
+                        </label>
+                        <small class="fix-option-hint" id="manual_fix_hint">
+                            Tick chọn để cố định vị trí đáp án này (không bị đảo khi trộn đề).
+                        </small>
                     </div>
 
                     <div class="form-group">
@@ -351,7 +235,7 @@ include __DIR__ . '/../includes/teacher_sidebar.php';
                 </div>
 
                 <div class="form-footer">
-                    <button type="submit" class="btn btn-primary">💾 Lưu câu hỏi</button>
+                    <button type="submit" class="btn btn-success">Lưu câu hỏi</button>
                 </div>
             </form>
         </section>
@@ -440,6 +324,7 @@ include __DIR__ . '/../includes/teacher_sidebar.php';
                             $diffClass = $diff === 'HARD' ? 'badge-hard' : ($diff === 'MEDIUM' ? 'badge-medium' : 'badge-easy');
                             $diffLabel = $diff === 'HARD' ? 'Khó' : ($diff === 'MEDIUM' ? 'Trung bình' : 'Dễ');
                             $correctCode = $q['correct_option'] ?? 'A';
+                            $fixedCode   = $q['fixed_option'] ?? '';
                         ?>
                             <tr>
                                 <td class="col-center"><strong><?= $stt ?></strong></td>
@@ -457,17 +342,21 @@ include __DIR__ . '/../includes/teacher_sidebar.php';
                                         <?= nl2br(htmlspecialchars($q['content'], ENT_QUOTES, 'UTF-8')) ?>
                                     </div>
 
-                                    <!-- Hiển thị 4 đáp án và đánh dấu đáp án đúng -->
+                                    <!-- Hiển thị 4 đáp án và đánh dấu đáp án đúng + ghim is_fixed -->
                                     <div class="qb-options-grid">
                                         <?php foreach (['A', 'B', 'C', 'D'] as $optCode):
                                             $optText = $q['options'][$optCode] ?? '';
                                             $isRight = ($optCode === $correctCode);
+                                            $isFixed = ($optCode === $fixedCode);
                                         ?>
-                                            <div class="qb-opt <?= $isRight ? 'is-correct' : '' ?>">
+                                            <div class="qb-opt <?= $isRight ? 'is-correct' : '' ?> <?= $isFixed ? 'is-fixed' : '' ?>">
                                                 <span class="qb-opt-code"><?= $optCode ?>.</span>
                                                 <?= $optText !== '' ? htmlspecialchars($optText, ENT_QUOTES, 'UTF-8') : '<em style="color:#94a3b8;">(Trống)</em>' ?>
                                                 <?php if ($isRight): ?>
-                                                    <span class="qb-correct-tag">✓ Đúng</span>
+                                                    <span class="qb-correct-tag">✓</span>
+                                                <?php endif; ?>
+                                                <?php if ($isFixed): ?>
+                                                    <span class="qb-fixed-tag">📌</span>
                                                 <?php endif; ?>
                                             </div>
                                         <?php endforeach; ?>
@@ -475,7 +364,7 @@ include __DIR__ . '/../includes/teacher_sidebar.php';
 
                                     <?php if (trim((string)($q['explanation'] ?? '')) !== ''): ?>
                                         <div class="qb-explanation">
-                                            <strong>💡 Lời giải:</strong> <?= nl2br(htmlspecialchars($q['explanation'], ENT_QUOTES, 'UTF-8')) ?>
+                                            <strong>Lời giải :</strong> <?= nl2br(htmlspecialchars($q['explanation'], ENT_QUOTES, 'UTF-8')) ?>
                                         </div>
                                     <?php endif; ?>
                                 </td>
@@ -495,6 +384,7 @@ include __DIR__ . '/../includes/teacher_sidebar.php';
                                             data-c="<?= htmlspecialchars($q['options']['C'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
                                             data-d="<?= htmlspecialchars($q['options']['D'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
                                             data-correct="<?= htmlspecialchars($correctCode, ENT_QUOTES, 'UTF-8') ?>"
+                                            data-fixed="<?= htmlspecialchars($fixedCode, ENT_QUOTES, 'UTF-8') ?>"
                                             data-difficulty="<?= htmlspecialchars($diff, ENT_QUOTES, 'UTF-8') ?>"
                                             data-explanation="<?= htmlspecialchars($q['explanation'] ?? '', ENT_QUOTES, 'UTF-8') ?>"
                                             onclick="openEditQuestionModal(this)">
@@ -534,7 +424,7 @@ include __DIR__ . '/../includes/teacher_sidebar.php';
 <div class="modal-overlay" id="editQuestionModal" onclick="if(event.target === this) closeEditQuestionModal()">
     <div class="modal-card modal-lg">
         <div class="modal-header">
-            <h3 id="editModalTitle">✏️ Chỉnh sửa câu hỏi</h3>
+            <h3 id="editModalTitle">Chỉnh sửa câu hỏi</h3>
             <button type="button" class="modal-close" onclick="closeEditQuestionModal()">&times;</button>
         </div>
         <form method="POST" action="#questionBankSection">
@@ -575,12 +465,21 @@ include __DIR__ . '/../includes/teacher_sidebar.php';
                 <div class="grid-2">
                     <div class="form-group">
                         <label for="edit_correct_option">Đáp án đúng</label>
-                        <select id="edit_correct_option" name="correct_option" required>
+                        <select id="edit_correct_option" name="correct_option" required onchange="onCorrectSelectChange('edit')">
                             <option value="A">Đáp án A</option>
                             <option value="B">Đáp án B</option>
                             <option value="C">Đáp án C</option>
                             <option value="D">Đáp án D</option>
                         </select>
+
+                        <!-- Ô TICK GHIM TRONG MODAL SỬA -->
+                        <label class="fix-option-checkbox" for="edit_is_fixed">
+                            <input type="checkbox" id="edit_is_fixed" name="is_fixed" value="1" onchange="onFixCheckboxToggle('edit')">
+                            <span>📌Ghim đáp án đúng</span>
+                        </label>
+                        <small class="fix-option-hint" id="edit_fix_hint">
+                            Tick chọn để cố định vị trí đáp án này (không bị đảo khi trộn đề).
+                        </small>
                     </div>
                     <div class="form-group">
                         <label for="edit_difficulty">Độ khó</label>
@@ -599,8 +498,8 @@ include __DIR__ . '/../includes/teacher_sidebar.php';
             </div>
 
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" onclick="closeEditQuestionModal()">Hủy</button>
-                <button type="submit" class="btn btn-primary">💾 Lưu thay đổi</button>
+                <button type="button" class="btn btn-close" onclick="closeEditQuestionModal()">Hủy</button>
+                <button type="submit" class="btn btn-success">Lưu thay đổi</button>
             </div>
         </form>
     </div>
@@ -614,6 +513,65 @@ function etToggleSidebar() {
   if (overlay) overlay.classList.toggle('show');
 }
 
+function getFixElements(prefix) {
+  if (prefix === 'edit') {
+    return {
+      select: document.getElementById('edit_correct_option'),
+      checkbox: document.getElementById('edit_is_fixed'),
+      hint: document.getElementById('edit_fix_hint'),
+      optD: document.getElementById('edit_option_d'),
+      optA: document.getElementById('edit_option_a'),
+      optB: document.getElementById('edit_option_b'),
+      optC: document.getElementById('edit_option_c')
+    };
+  }
+  return {
+    select: document.getElementById('correct_option'),
+    checkbox: document.getElementById('is_fixed_correct'),
+    hint: document.getElementById('manual_fix_hint'),
+    optD: document.getElementById('option_d'),
+    optA: document.getElementById('option_a'),
+    optB: document.getElementById('option_b'),
+    optC: document.getElementById('option_c')
+  };
+}
+
+function onFixCheckboxToggle(prefix) {
+  const el = getFixElements(prefix);
+  if (!el.checkbox || !el.select) return;
+
+  if (el.checkbox.checked) {
+    if (el.optD && el.optD.value.trim() === '') {
+      el.optD.value = 'Tất cả các ý trên đều đúng';
+      el.select.value = 'D';
+    }
+    if (el.hint) {
+      el.hint.textContent = '📌 Đã ghim cố định Đáp án ' + el.select.value + ' (is_fixed = 1).';
+    }
+  } else {
+    if (el.hint) {
+      el.hint.textContent = 'Tick chọn để cố định vị trí đáp án này (không bị đảo khi trộn đề).';
+    }
+  }
+}
+
+function onCorrectSelectChange(prefix) {
+  const el = getFixElements(prefix);
+  if (!el.checkbox || !el.select) return;
+
+  const mapOpt = { A: el.optA, B: el.optB, C: el.optC, D: el.optD };
+  const chosenInput = mapOpt[el.select.value];
+  const txt = chosenInput ? chosenInput.value.toLowerCase() : '';
+
+  if (txt.includes('tất cả') && txt.includes('đúng')) {
+    el.checkbox.checked = true;
+  }
+
+  if (el.checkbox.checked && el.hint) {
+    el.hint.textContent = '📌 Đã ghim cố định Đáp án ' + el.select.value + ' (is_fixed = 1).';
+  }
+}
+
 function openEditQuestionModal(btn) {
   const d = btn.dataset;
   document.getElementById('editModalTitle').textContent = '✏️ Chỉnh sửa câu hỏi số ' + d.stt;
@@ -624,6 +582,15 @@ function openEditQuestionModal(btn) {
   document.getElementById('edit_option_c').value = d.c || '';
   document.getElementById('edit_option_d').value = d.d || '';
   document.getElementById('edit_correct_option').value = d.correct || 'A';
+
+  const editFixCb = document.getElementById('edit_is_fixed');
+  const editFixHint = document.getElementById('edit_fix_hint');
+  const isFixed = (d.fixed !== undefined && d.fixed !== '');
+  editFixCb.checked = isFixed;
+  editFixHint.textContent = isFixed
+    ? ('📌 Đã ghim cố định Đáp án ' + (d.fixed || d.correct || 'D') + ' (is_fixed = 1).')
+    : 'Tick chọn để cố định vị trí đáp án này (không bị đảo khi trộn đề).';
+
   document.getElementById('edit_difficulty').value = d.difficulty || 'EASY';
   document.getElementById('edit_explanation').value = d.explanation || '';
 

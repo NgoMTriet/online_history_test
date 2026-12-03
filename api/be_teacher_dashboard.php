@@ -40,7 +40,7 @@ if (isset($_GET['action']) && $_GET['action'] === 'delete' && !empty($_GET['exam
 
             $conn->commit();
 
-            $_SESSION['flash_message'] = "Đã xóa thành công đề thi #{$delete_id} và toàn bộ dữ liệu liên quan!";
+            $_SESSION['flash_message'] = "Đã xóa thành công đề thi và toàn bộ dữ liệu liên quan!";
             $_SESSION['flash_type'] = "success";
         } else {
             $_SESSION['flash_message'] = "Bạn không có quyền xóa đề thi này!";
@@ -54,7 +54,14 @@ if (isset($_GET['action']) && $_GET['action'] === 'delete' && !empty($_GET['exam
         $_SESSION['flash_type'] = "error";
     }
 
-    header("Location: " . strtok($_SERVER["REQUEST_URI"], '?'));
+    // Giữ lại các tham số bộ lọc hiện tại sau khi xóa
+    $queryParams = $_GET;
+    unset($queryParams['action'], $queryParams['exam_id']);
+    $redirectUrl = strtok($_SERVER["REQUEST_URI"], '?');
+    if (!empty($queryParams)) {
+        $redirectUrl .= '?' . http_build_query($queryParams);
+    }
+    header("Location: " . $redirectUrl . "#examListSection");
     exit;
 }
 
@@ -119,7 +126,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'edit_
                 'user_id' => $teacher_id
             ]);
 
-            $_SESSION['flash_message'] = "Cập nhật thông tin đề thi #{$exam_id} thành công!";
+            $_SESSION['flash_message'] = "Cập nhật thông tin đề thi thành công!";
             $_SESSION['flash_type'] = "success";
         } catch (Throwable $e) {
             $_SESSION['flash_message'] = "Lỗi khi cập nhật đề thi: " . $e->getMessage();
@@ -127,7 +134,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'edit_
         }
     }
 
-    header("Location: " . strtok($_SERVER["REQUEST_URI"], '?'));
+    $redirectUrl = strtok($_SERVER["REQUEST_URI"], '?');
+    if (!empty($_GET)) {
+        $redirectUrl .= '?' . http_build_query($_GET);
+    }
+    header("Location: " . $redirectUrl . "#examListSection");
     exit;
 }
 
@@ -162,8 +173,33 @@ $stmt = $conn->prepare("
 $stmt->execute(['user_id' => $teacher_id]);
 $avg_score = round((float)$stmt->fetchColumn(), 1);
 
-// 4. DANH SÁCH ĐỀ THI CỦA RIÊNG GIÁO VIÊN
-$stmt_exams = $conn->prepare("
+// 4. THAM SỐ BỘ LỌC DANH SÁCH ĐỀ THI
+$filter_keyword = trim((string)($_GET['q'] ?? ''));
+$filter_grade   = (int)($_GET['grade'] ?? 0);
+if (!in_array($filter_grade, [0, 6, 7, 8, 9], true)) {
+    $filter_grade = 0;
+}
+$filter_subject = trim((string)($_GET['subject'] ?? ''));
+$filter_type    = trim((string)($_GET['exam_type'] ?? ''));
+$allowedTypes   = ['', 'REGULAR', 'MIDTERM_1', 'FINAL_1', 'MIDTERM_2', 'FINAL_2'];
+if (!in_array($filter_type, $allowedTypes, true)) {
+    $filter_type = '';
+}
+$filter_lock    = trim((string)($_GET['lock'] ?? '')); // '', 'locked', 'public'
+
+// Lấy danh sách môn học có trong đề thi của giáo viên để đổ vào dropdown lọc
+$stmtSubjList = $conn->prepare("
+    SELECT DISTINCT s.subject_name
+    FROM exam e
+    JOIN subjects s ON e.subject_id = s.subject_id
+    WHERE e.user_id = :user_id AND s.subject_name IS NOT NULL AND s.subject_name <> ''
+    ORDER BY s.subject_name ASC
+");
+$stmtSubjList->execute(['user_id' => $teacher_id]);
+$available_subjects = $stmtSubjList->fetchAll(PDO::FETCH_COLUMN);
+
+// 5. TRUY VẤN DANH SÁCH ĐỀ THI CỦA GIÁO VIÊN KÈM ĐIỀU KIỆN LỌC
+$sqlExams = "
     SELECT 
         e.*, 
         s.subject_name,
@@ -177,9 +213,36 @@ $stmt_exams = $conn->prepare("
     LEFT JOIN questions q ON eq.question_id = q.question_id
     LEFT JOIN topics t ON q.topic_id = t.topic_id
     WHERE e.user_id = :user_id
+";
+$examParams = ['user_id' => $teacher_id];
+
+if ($filter_keyword !== '') {
+    $sqlExams .= " AND (e.title LIKE :kw OR t.topic_name LIKE :kw)";
+    $examParams['kw'] = '%' . $filter_keyword . '%';
+}
+if ($filter_grade > 0) {
+    $sqlExams .= " AND e.grade = :grade";
+    $examParams['grade'] = $filter_grade;
+}
+if ($filter_subject !== '') {
+    $sqlExams .= " AND s.subject_name = :subject_name";
+    $examParams['subject_name'] = $filter_subject;
+}
+if ($filter_type !== '') {
+    $sqlExams .= " AND e.exam_type = :exam_type";
+    $examParams['exam_type'] = $filter_type;
+}
+if ($filter_lock === 'locked') {
+    $sqlExams .= " AND e.exam_password IS NOT NULL AND e.exam_password <> ''";
+} elseif ($filter_lock === 'public') {
+    $sqlExams .= " AND (e.exam_password IS NULL OR e.exam_password = '')";
+}
+
+$sqlExams .= "
     GROUP BY e.exam_id, s.subject_name
     ORDER BY e.exam_id DESC
-    LIMIT 10
-");
-$stmt_exams->execute(['user_id' => $teacher_id]);
+";
+
+$stmt_exams = $conn->prepare($sqlExams);
+$stmt_exams->execute($examParams);
 $recent_exams = $stmt_exams->fetchAll(PDO::FETCH_ASSOC);

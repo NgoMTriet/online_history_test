@@ -146,6 +146,7 @@ function getTeacherProfile(PDO $conn, int $userId): array
 }
 
 // Lấy danh sách môn dạy kèm khối từ bảng subjects trong CSDL
+// Lấy danh sách môn dạy kèm khối từ bảng subjects trong CSDL
 $subjectOptions = [];
 $subjectGradesMap = [];
 try {
@@ -158,12 +159,21 @@ try {
 
     foreach ($subRows as $row) {
         $sName = (string) $row['subject_name'];
-        $sGrade = (string) (int) $row['grade'];
+        $sGrade = (string) (int) ($row['grade'] ?? 0);
+
         if (!in_array($sName, $subjectOptions, true)) {
             $subjectOptions[] = $sName;
+            $subjectGradesMap[$sName] = [];
         }
+
         if ($sGrade !== '0') {
-            $subjectGradesMap[$sName][] = $sGrade;
+            // Môn gắn với một khối cụ thể (6, 7, 8, 9)
+            if (!in_array($sGrade, $subjectGradesMap[$sName], true)) {
+                $subjectGradesMap[$sName][] = $sGrade;
+            }
+        } else {
+            // Nếu grade là NULL hoặc 0 -> áp dụng cho cả 4 khối 6, 7, 8, 9
+            $subjectGradesMap[$sName] = ['6', '7', '8', '9'];
         }
     }
 } catch (PDOException $e) {

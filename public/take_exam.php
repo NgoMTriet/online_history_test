@@ -9,6 +9,7 @@ if ($gate_state === 'not_started'):
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Chưa đến giờ làm bài</title>
+    <link rel="stylesheet" href="/../assets/css/take_exam.css">
 </head>
 <body>
     <div class="card">
@@ -36,6 +37,7 @@ if ($gate_state === 'password_required'):
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Yêu cầu mật khẩu bài thi</title>
+    <link rel="stylesheet" href="/../assets/css/take_exam.css">
 </head>
 <body>
     <div class="card">
@@ -86,7 +88,7 @@ if ($gate_state === 'exam_closed'):
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Đề thi đã đóng</title>
-
+    <link rel="stylesheet" href="/../assets/css/take_exam.css">
 </head>
 <body>
     <div class="gate-card">
@@ -111,27 +113,8 @@ endif;
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= $safeTitle ?></title>
 <link rel="stylesheet" href="/../assets/css/take_exam.css">
-<style>
-/* Sửa lỗi thanh tiêu đề/giờ bị lệch giữa màn hình: ghim lên đầu trang */
-body { display: block; }
-body > header {
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    width: 100%;
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px;
-    padding: 12px 24px;
-    background: #2c3e50;
-    color: #fff;
-}
-</style>
 </head>
-<body class="fs-locked">
+<body class="exam-page fs-locked">
 
 <div id="fs-gate" class="show" role="dialog" aria-modal="true" aria-labelledby="fs-gate-title">
     <div class="fs-gate-card">

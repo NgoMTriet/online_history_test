@@ -121,13 +121,13 @@ foreach ($allSubjects as $subj) {
 
                 <!-- Hàng 2: Thời gian mở | Thời gian đóng | Thời gian làm bài -->
                 <div class="form-group">
-                    <label for="startTime">📅 Thời gian mở đề thi</label>
+                    <label for="startTime">Thời gian mở đề thi</label>
                     <input type="datetime-local" id="startTime" name="start_time">
                     <small style="color: #64748b; font-size: 12px; display: block; margin-top: 4px;">Để trống nếu muốn mở đề ngay lập tức.</small>
                 </div>
 
                 <div class="form-group">
-                    <label for="endTime">🔒 Thời gian đóng đề thi</label>
+                    <label for="endTime">Thời gian đóng đề thi</label>
                     <input type="datetime-local" id="endTime" name="end_time">
                     <small id="endTimeHint" style="color: #64748b; font-size: 12px; display: block; margin-top: 4px;">Để trống nếu không giới hạn thời điểm đóng đề.</small>
                 </div>
@@ -139,17 +139,17 @@ foreach ($allSubjects as $subj) {
 
                 <!-- Hàng 3: Mật khẩu đề thi | Phạm vi hiển thị -->
                 <div class="form-group">
-                    <label for="examPassword">🔑 Mật khẩu đề thi</label>
+                    <label for="examPassword">Mật khẩu đề thi</label>
                     <input type="text" id="examPassword" name="exam_password" placeholder="Để trống nếu tự do" maxlength="50">
                 </div>
 
                 <div class="form-group">
-                    <label for="visibilitySelect">🌐 Phạm vi đề thi</label>
+                    <label for="visibilitySelect">Phạm vi đề thi</label>
                     <select name="visibility" id="visibilitySelect">
-                        <option value="PUBLIC">Công khai (Tất cả học sinh)</option>
+                        <option value="PUBLIC">Công khai</option>
                         <option value="SCHOOL">Theo trường</option>
                         <option value="GRADE">Theo khối lớp</option>
-                        <option value="CLASS">Theo lớp (Lớp ra đề)</option>
+                        <option value="CLASS">Theo lớp</option>
                     </select>
                     <small id="visibilityHint" style="color: #64748b; font-size: 12px; display: block; margin-top: 4px;">
                         Mọi học sinh trên hệ thống đều có thể nhìn thấy và làm đề này.
@@ -222,7 +222,7 @@ foreach ($allSubjects as $subj) {
                 <div class="mode-option">
                     <input type="radio" id="modeManual" name="create_mode" value="manual" checked>
                     <label for="modeManual">
-                        <strong>✍️ Chọn thủ công</strong>
+                        <strong>Chọn thủ công</strong>
                         <small>Tự chọn từng câu hỏi đưa vào đề thi.</small>
                     </label>
                 </div>
@@ -230,7 +230,7 @@ foreach ($allSubjects as $subj) {
                 <div class="mode-option">
                     <input type="radio" id="modeAuto" name="create_mode" value="auto">
                     <label for="modeAuto">
-                        <strong>⚡ Bốc câu hỏi ngẫu nhiên</strong>
+                        <strong>Bốc câu hỏi ngẫu nhiên</strong>
                         <small>Bốc theo chủ đề và cấu hình 3 mức độ.</small>
                     </label>
                 </div>

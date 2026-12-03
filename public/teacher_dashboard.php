@@ -9,6 +9,15 @@ $examTypeBadges = [
     'MIDTERM_2' => ['text' => ' Đề thi • Giữa kì 2', 'bg' => '#fef3c7', 'color' => '#92400e'],
     'FINAL_2'   => ['text' => ' Đề thi • Cuối kì 2', 'bg' => '#f3e8ff', 'color' => '#6b21a8'],
 ];
+
+// Chuỗi query hiện tại để giữ bộ lọc khi bấm Sửa/Xóa
+$currentFilterQuery = http_build_query(array_filter([
+    'q'         => $filter_keyword,
+    'grade'     => $filter_grade > 0 ? $filter_grade : '',
+    'subject'   => $filter_subject,
+    'exam_type' => $filter_type,
+    'lock'      => $filter_lock,
+], fn($v) => $v !== ''));
 ?>
 <!DOCTYPE html>
 <html lang="vi">
@@ -17,7 +26,6 @@ $examTypeBadges = [
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Bảng điều khiển Giáo viên | EXAM365</title>
     <link rel="stylesheet" href="/../assets/css/UI_teacher.css">
-
 </head>
 <body>
 <div class="et-overlay" id="etOverlay" onclick="etToggleSidebar()"></div>
@@ -104,16 +112,75 @@ $examTypeBadges = [
             </div>
         </div>
 
-        <div class="card-table">
+        <div class="card-table" id="examListSection">
             <div class="table-header">
-                <h2>📋 Danh sách đề thi đã tạo gần đây</h2>
+                <h2>📋 Danh sách đề thi đã tạo (<?= count($recent_exams) ?> đề)</h2>
                 <a href="teacher_exam.php" class="btn-link">+ Tạo đề mới</a>
             </div>
+
+            <!-- BỘ LỌC DANH SÁCH ĐỀ THI -->
+            <form method="GET" action="#examListSection" class="exam-filter-bar" id="examFilterForm">
+                <div class="exam-filter-grid">
+                    <div class="exam-filter-item">
+                        <label for="filter_q">Tìm kiếm tên đề / chủ đề</label>
+                        <input type="text" id="filter_q" name="q" value="<?= htmlspecialchars($filter_keyword, ENT_QUOTES, 'UTF-8') ?>" placeholder="Nhập từ khóa tên đề...">
+                    </div>
+
+                    <div class="exam-filter-item">
+                        <label for="filter_grade">Khối lớp</label>
+                        <select id="filter_grade" name="grade" onchange="this.form.submit()">
+                            <option value="0" <?= $filter_grade === 0 ? 'selected' : '' ?>>Tất cả khối</option>
+                            <?php for ($g = 6; $g <= 9; $g++): ?>
+                                <option value="<?= $g ?>" <?= $filter_grade === $g ? 'selected' : '' ?>>Khối <?= $g ?></option>
+                            <?php endfor; ?>
+                        </select>
+                    </div>
+
+                    <div class="exam-filter-item">
+                        <label for="filter_subject">Môn học</label>
+                        <select id="filter_subject" name="subject" onchange="this.form.submit()">
+                            <option value="">Tất cả môn</option>
+                            <?php foreach ($available_subjects as $subjName): ?>
+                                <option value="<?= htmlspecialchars($subjName, ENT_QUOTES, 'UTF-8') ?>" <?= $filter_subject === $subjName ? 'selected' : '' ?>>
+                                    <?= htmlspecialchars($subjName, ENT_QUOTES, 'UTF-8') ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
+                    <div class="exam-filter-item">
+                        <label for="filter_type">Kỳ thi / Loại đề</label>
+                        <select id="filter_type" name="exam_type" onchange="this.form.submit()">
+                            <option value="">Tất cả loại đề</option>
+                            <option value="REGULAR" <?= $filter_type === 'REGULAR' ? 'selected' : '' ?>>Đề luyện tập</option>
+                            <option value="MIDTERM_1" <?= $filter_type === 'MIDTERM_1' ? 'selected' : '' ?>>Giữa kì 1</option>
+                            <option value="FINAL_1" <?= $filter_type === 'FINAL_1' ? 'selected' : '' ?>>Cuối kì 1</option>
+                            <option value="MIDTERM_2" <?= $filter_type === 'MIDTERM_2' ? 'selected' : '' ?>>Giữa kì 2</option>
+                            <option value="FINAL_2" <?= $filter_type === 'FINAL_2' ? 'selected' : '' ?>>Cuối kì 2</option>
+                        </select>
+                    </div>
+
+                    <div class="exam-filter-item">
+                        <label for="filter_lock">Bảo vệ</label>
+                        <select id="filter_lock" name="lock" onchange="this.form.submit()">
+                            <option value="">Tất cả</option>
+                            <option value="public" <?= $filter_lock === 'public' ? 'selected' : '' ?>>Công khai</option>
+                            <option value="locked" <?= $filter_lock === 'locked' ? 'selected' : '' ?>>Có mật khẩu</option>
+                        </select>
+                    </div>
+
+                    <div class="exam-filter-actions">
+                        <button type="submit" class="btn-filter-submit">🔍 Lọc</button>
+                        <a href="<?= htmlspecialchars(strtok($_SERVER["REQUEST_URI"], '?'), ENT_QUOTES, 'UTF-8') ?>#examListSection" class="btn-filter-reset">🔄 Đặt lại</a>
+                    </div>
+                </div>
+            </form>
+
             <div style="overflow-x: auto;">
                 <table>
                     <thead>
                         <tr>
-                            <th>ID</th>
+                            <th style="width: 60px; text-align: center;">STT</th>
                             <th>Tên Đề Thi</th>
                             <th>Khối Lớp</th>
                             <th>Thời Gian</th>
@@ -125,15 +192,18 @@ $examTypeBadges = [
                     </thead>
                     <tbody>
                         <?php if (!empty($recent_exams)): ?>
-                            <?php foreach ($recent_exams as $exam): ?>
+                            <?php foreach ($recent_exams as $index => $exam): ?>
                                 <?php
+                                    $stt = $index + 1;
                                     $typeKey = $exam['exam_type'] ?? 'REGULAR';
                                     $badgeInfo = $examTypeBadges[$typeKey] ?? $examTypeBadges['REGULAR'];
                                     $topicCount = (int)($exam['topic_count'] ?? 0);
                                     $rawTopicNames = trim((string)($exam['topic_names'] ?? ''));
+                                    $deleteHref = '?action=delete&exam_id=' . (int)$exam['exam_id']
+                                        . ($currentFilterQuery !== '' ? '&' . $currentFilterQuery : '');
                                 ?>
                                 <tr>
-                                    <td>#<?= $exam['exam_id'] ?></td>
+                                    <td style="text-align: center;"><strong><?= $stt ?></strong></td>
                                     <td>
                                         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
                                             <strong><?= htmlspecialchars($exam['title']) ?></strong>
@@ -182,15 +252,15 @@ $examTypeBadges = [
                                     <td><strong><?= $exam['total_attempts'] ?></strong> lượt</td>
                                     <td style="white-space: nowrap;">
                                         <a href="teacher_view_result.php?exam_id=<?= $exam['exam_id'] ?>" class="btn-link">📊 Kết quả</a>
-                                        <button type="button" class="btn-edit" onclick='openEditModal(<?= json_encode($exam, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>)'>✏️ Sửa</button>
-                                        <a href="?action=delete&exam_id=<?= $exam['exam_id'] ?>" class="btn-delete" onclick="return confirm('⚠️ Bạn có chắc chắn muốn xóa đề thi: «<?= htmlspecialchars(addslashes($exam['title'])) ?>»?');">🗑️ Xóa</a>
+                                        <button type="button" class="btn-edit" onclick='openEditModal(<?= json_encode($exam, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) ?>, <?= $stt ?>)'>✏️ Sửa</button>
+                                        <a href="<?= htmlspecialchars($deleteHref, ENT_QUOTES, 'UTF-8') ?>" class="btn-delete" onclick="return confirm('⚠️ Bạn có chắc chắn muốn xóa đề thi số <?= $stt ?>: «<?= htmlspecialchars(addslashes($exam['title'])) ?>»?');">🗑️ Xóa</a>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
                         <?php else: ?>
                             <tr>
                                 <td colspan="8" style="text-align: center; color: var(--muted); padding: 30px;">
-                                    Chưa có đề thi nào được tạo. Hãy nhấn "Tạo đề thi mới" để bắt đầu!
+                                    Không tìm thấy đề thi nào phù hợp với bộ lọc hiện tại.
                                 </td>
                             </tr>
                         <?php endif; ?>
@@ -204,10 +274,10 @@ $examTypeBadges = [
     <div class="modal-overlay" id="editModal">
         <div class="modal-card">
             <div class="modal-header">
-                <h3>✏️ Chỉnh sửa Đề thi <span id="modalExamId"></span></h3>
+                <h3>✏️ Chỉnh sửa Đề thi <span id="modalExamStt"></span></h3>
                 <button type="button" class="modal-close" onclick="closeEditModal()">&times;</button>
             </div>
-            <form method="POST" id="editForm">
+            <form method="POST" action="<?= $currentFilterQuery !== '' ? '?' . htmlspecialchars($currentFilterQuery, ENT_QUOTES, 'UTF-8') : '' ?>#examListSection" id="editForm">
                 <input type="hidden" name="action" value="edit_exam">
                 <input type="hidden" name="exam_id" id="edit_exam_id">
 
@@ -307,8 +377,8 @@ $examTypeBadges = [
 
     const editModal = document.getElementById('editModal');
 
-    function openEditModal(exam) {
-        document.getElementById('modalExamId').textContent = '#' + exam.exam_id;
+    function openEditModal(exam, stt) {
+        document.getElementById('modalExamStt').textContent = 'số ' + stt;
         document.getElementById('edit_exam_id').value = exam.exam_id;
         document.getElementById('edit_title').value = exam.title;
         document.getElementById('edit_duration').value = exam.duration;

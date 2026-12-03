@@ -25,7 +25,6 @@ $selected_subject_id = (int)($_POST['subject_id'] ?? $_GET['subject_id'] ?? 0);
 $selected_topic_id   = (int)($_POST['topic_id'] ?? $_GET['topic_id'] ?? 0);
 
 // Tham số bộ lọc ở Bước 03 (Ngân hàng câu hỏi)
-// Nếu chưa truyền filter_* trên URL/POST, tự đồng bộ theo chủ đề đang chọn ở Bước 01 (nếu có)
 $hasExplicitFilter = isset($_GET['filter_grade']) || isset($_POST['filter_grade']);
 $filter_grade      = $hasExplicitFilter
     ? (int)($_POST['filter_grade'] ?? $_GET['filter_grade'] ?? 0)
@@ -108,8 +107,17 @@ function normalizeDifficulty(string $difficulty): string
     return $mapped;
 }
 
-function saveQuestion(PDO $conn, int $userId, int $topicId, string $question, array $options, string $correct, string $explanation, string $difficulty = 'EASY'): void
-{
+function saveQuestion(
+    PDO $conn,
+    int $userId,
+    int $topicId,
+    string $question,
+    array $options,
+    string $correct,
+    string $explanation,
+    string $difficulty = 'EASY',
+    int $isFixedFlag = 0
+): void {
     $options = array_filter($options, fn($value) => trim((string)$value) !== '');
     $difficulty = normalizeDifficulty($difficulty);
 
@@ -137,19 +145,32 @@ function saveQuestion(PDO $conn, int $userId, int $topicId, string $question, ar
 
     $questionId = (int)$conn->lastInsertId();
 
-    $stmtAnswer = $conn->prepare("INSERT INTO answers (question_id, option_code, content, is_correct) VALUES (:question_id, :option_code, :content, :is_correct)");
+    $stmtAnswer = $conn->prepare("INSERT INTO answers (question_id, option_code, content, is_correct, is_fixed) VALUES (:question_id, :option_code, :content, :is_correct, :is_fixed)");
     foreach ($options as $code => $content) {
+        $isCorrect = ($code === $correct) ? 1 : 0;
+        $isFixed   = ($isCorrect === 1 && $isFixedFlag === 1) ? 1 : 0;
+
         $stmtAnswer->execute([
             'question_id' => $questionId,
             'option_code' => $code,
             'content'     => trim((string)$content),
-            'is_correct'  => ($code === $correct) ? 1 : 0,
+            'is_correct'  => $isCorrect,
+            'is_fixed'    => $isFixed,
         ]);
     }
 }
 
-function updateQuestion(PDO $conn, int $userId, int $questionId, string $question, array $options, string $correct, string $explanation, string $difficulty): void
-{
+function updateQuestion(
+    PDO $conn,
+    int $userId,
+    int $questionId,
+    string $question,
+    array $options,
+    string $correct,
+    string $explanation,
+    string $difficulty,
+    int $isFixedFlag = 0
+): void {
     $options = array_filter($options, fn($value) => trim((string)$value) !== '');
     $difficulty = normalizeDifficulty($difficulty);
 
@@ -185,17 +206,21 @@ function updateQuestion(PDO $conn, int $userId, int $questionId, string $questio
         'uid'         => $userId,
     ]);
 
-    // Cập nhật lại bộ 4 đáp án
+    // Cập nhật lại bộ 4 đáp án cùng trạng thái ghim is_fixed
     $delAns = $conn->prepare("DELETE FROM answers WHERE question_id = :qid");
     $delAns->execute(['qid' => $questionId]);
 
-    $stmtAnswer = $conn->prepare("INSERT INTO answers (question_id, option_code, content, is_correct) VALUES (:question_id, :option_code, :content, :is_correct)");
+    $stmtAnswer = $conn->prepare("INSERT INTO answers (question_id, option_code, content, is_correct, is_fixed) VALUES (:question_id, :option_code, :content, :is_correct, :is_fixed)");
     foreach ($options as $code => $content) {
+        $isCorrect = ($code === $correct) ? 1 : 0;
+        $isFixed   = ($isCorrect === 1 && $isFixedFlag === 1) ? 1 : 0;
+
         $stmtAnswer->execute([
             'question_id' => $questionId,
             'option_code' => $code,
             'content'     => trim((string)$content),
-            'is_correct'  => ($code === $correct) ? 1 : 0,
+            'is_correct'  => $isCorrect,
+            'is_fixed'    => $isFixed,
         ]);
     }
 }
@@ -268,7 +293,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'creat
                 $selected_topic_id = (int)$conn->lastInsertId();
                 $message = showMessage('success', 'Tạo chủ đề mới thành công!');
             }
-            // Đồng bộ bộ lọc sang chủ đề mới tạo/chọn
             $filter_grade      = $selected_grade;
             $filter_subject_id = $selected_subject_id;
             $filter_topic_id   = $selected_topic_id;
@@ -302,16 +326,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'add_m
             'D' => trim($_POST['option_d'] ?? ''),
         ];
         $correct     = strtoupper(trim($_POST['correct_option'] ?? 'A'));
+        $isFixedFlag = ((int)($_POST['is_fixed'] ?? 0) === 1) ? 1 : 0;
         $explanation = trim($_POST['explanation'] ?? '');
         $difficulty  = strtoupper(trim($_POST['difficulty'] ?? 'EASY'));
 
         try {
             $conn->beginTransaction();
-            saveQuestion($conn, $userId, $selected_topic_id, $question, $options, $correct, $explanation, $difficulty);
+            saveQuestion($conn, $userId, $selected_topic_id, $question, $options, $correct, $explanation, $difficulty, $isFixedFlag);
             $conn->commit();
             $message = showMessage('success', 'Thêm câu hỏi thủ công thành công!');
 
-            // Hiển thị ngay chủ đề vừa thêm ở Bước 03
             $filter_grade      = $selected_grade;
             $filter_subject_id = $selected_subject_id;
             $filter_topic_id   = $selected_topic_id;
@@ -389,6 +413,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'impor
                         [$correct, $difficulty] = [strtoupper($difficulty), $correct];
                     }
 
+                    $chosenAscii = vnToAscii($options[$correct] ?? '');
+                    $autoFixed   = (str_contains($chosenAscii, 'tat ca') && str_contains($chosenAscii, 'dung')) ? 1 : 0;
+
                     $rowTopicId    = $topicIdCol !== null ? (int)($row[$topicIdCol] ?? 0) : 0;
                     $importTopicId = $rowTopicId > 0 ? $rowTopicId : $selected_topic_id;
 
@@ -406,7 +433,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'impor
                             throw new Exception('Chủ đề ID ' . $importTopicId . ' không tồn tại hoặc không thuộc quyền quản lý của bạn.');
                         }
 
-                        saveQuestion($conn, $userId, $importTopicId, $question, $options, $correct, $explanation, $difficulty);
+                        saveQuestion($conn, $userId, $importTopicId, $question, $options, $correct, $explanation, $difficulty, $autoFixed);
                         $count++;
                     } catch (Throwable $e) {
                         $errors[] = 'Dòng ' . ($index + 1) . ': ' . $e->getMessage();
@@ -420,7 +447,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'impor
                     $conn->commit();
                     $message = showMessage('success', "Import thành công {$count} câu hỏi!");
 
-                    // Hiển thị ngay các câu hỏi vừa import của chủ đề này
                     $filter_grade      = $selected_grade;
                     $filter_subject_id = $selected_subject_id;
                     $filter_topic_id   = $selected_topic_id;
@@ -449,12 +475,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'edit_
         'D' => trim($_POST['option_d'] ?? ''),
     ];
     $correct     = strtoupper(trim($_POST['correct_option'] ?? 'A'));
+    $isFixedFlag = ((int)($_POST['is_fixed'] ?? 0) === 1) ? 1 : 0;
     $explanation = trim($_POST['explanation'] ?? '');
     $difficulty  = strtoupper(trim($_POST['difficulty'] ?? 'EASY'));
 
     try {
         $conn->beginTransaction();
-        updateQuestion($conn, $userId, $editQuestionId, $question, $options, $correct, $explanation, $difficulty);
+        updateQuestion($conn, $userId, $editQuestionId, $question, $options, $correct, $explanation, $difficulty, $isFixedFlag);
         $conn->commit();
         $message = showMessage('success', 'Cập nhật câu hỏi #' . $editQuestionId . ' thành công!');
     } catch (Throwable $e) {
@@ -508,7 +535,6 @@ $stmt->execute(['grade' => $selected_grade, 'subject_id' => $selected_subject_id
 $topics_list = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 // ---------- Dữ liệu Dropdown cho Bộ lọc Bước 03 ----------
-// 1. Danh sách môn học phục vụ bộ lọc
 if ($filter_grade > 0) {
     $stmtFilterSubj = $conn->prepare("SELECT subject_id, subject_name, grade FROM subjects WHERE grade = :grade ORDER BY subject_name ASC");
     $stmtFilterSubj->execute(['grade' => $filter_grade]);
@@ -517,13 +543,11 @@ if ($filter_grade > 0) {
 }
 $filter_subjects_list = $stmtFilterSubj->fetchAll(PDO::FETCH_ASSOC);
 
-// Kiểm tra filter_subject_id có hợp lệ với filter_grade không
 $validFilterSubjectIds = array_map('intval', array_column($filter_subjects_list, 'subject_id'));
 if ($filter_subject_id > 0 && !in_array($filter_subject_id, $validFilterSubjectIds, true)) {
     $filter_subject_id = 0;
 }
 
-// 2. Danh sách chủ đề của giáo viên phục vụ bộ lọc
 $topicFilterSql = "SELECT t.topic_id, t.topic_name, t.grade, s.subject_name
                    FROM topics t
                    LEFT JOIN subjects s ON t.subject_id = s.subject_id
@@ -547,7 +571,7 @@ if ($filter_topic_id > 0 && !in_array($filter_topic_id, $validFilterTopicIds, tr
     $filter_topic_id = 0;
 }
 
-// ---------- Truy vấn danh sách câu hỏi theo Bộ lọc + Kèm 4 đáp án & Đáp án đúng ----------
+// ---------- Truy vấn danh sách câu hỏi theo Bộ lọc + Kèm 4 đáp án, Đáp án đúng & is_fixed ----------
 $qSql = "SELECT q.question_id, q.topic_id, q.content, q.difficulty, q.explanation,
                 t.grade, t.topic_name, t.subject_id, s.subject_name
          FROM questions q
@@ -574,11 +598,10 @@ $stmt = $conn->prepare($qSql);
 $stmt->execute($qParams);
 $questions_list = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-// Lấy toàn bộ đáp án (A, B, C, D) của các câu hỏi đang hiển thị (tránh N+1 query)
 if (!empty($questions_list)) {
     $qIds = array_map('intval', array_column($questions_list, 'question_id'));
     $placeholders = implode(',', array_fill(0, count($qIds), '?'));
-    $stmtAns = $conn->prepare("SELECT question_id, option_code, content, is_correct
+    $stmtAns = $conn->prepare("SELECT question_id, option_code, content, is_correct, is_fixed
                                FROM answers
                                WHERE question_id IN ($placeholders)
                                ORDER BY FIELD(option_code, 'A', 'B', 'C', 'D')");
@@ -593,6 +616,9 @@ if (!empty($questions_list)) {
         if ((int)$ans['is_correct'] === 1) {
             $answersByQuestion[$qid]['correct'] = $code;
         }
+        if ((int)$ans['is_fixed'] === 1) {
+            $answersByQuestion[$qid]['fixed'] = $code;
+        }
     }
 
     foreach ($questions_list as &$qRow) {
@@ -604,6 +630,7 @@ if (!empty($questions_list)) {
             'D' => $answersByQuestion[$qid]['options']['D'] ?? '',
         ];
         $qRow['correct_option'] = $answersByQuestion[$qid]['correct'] ?? 'A';
+        $qRow['fixed_option']   = $answersByQuestion[$qid]['fixed'] ?? '';
     }
     unset($qRow);
 }
