@@ -144,7 +144,6 @@ if ($userId > 0) {
             }
         }
 
-        // Lấy các môn đã liên kết trực tiếp qua khóa ngoại teacher_subjects -> subjects
         $stmtLinked = $conn->prepare(
             "SELECT s.subject_id, TRIM(s.subject_name) AS subject_name, IFNULL(s.grade, 0) AS grade
              FROM teacher_subjects ts
@@ -159,7 +158,7 @@ if ($userId > 0) {
     }
 }
 
-// 2. Xác định danh sách môn học hiển thị (không bao giờ để trống subject)
+// 2. Xác định danh sách môn học hiển thị
 $rawSubjectsDb = $conn->query(
     "SELECT subject_id, TRIM(subject_name) AS subject_name, IFNULL(grade, 0) AS grade
      FROM subjects
@@ -190,12 +189,10 @@ if (empty($allSubjects)) {
     $allSubjects = $rawSubjectsDb;
 }
 
-// Danh sách khối hiển thị: ưu tiên theo teacher_profiles, dự phòng đủ [6, 7, 8, 9]
 $gradeOptions = !empty($teacherGrades) ? $teacherGrades : [6, 7, 8, 9];
 sort($gradeOptions);
 
 $defaultGrade = $gradeOptions[0];
-// Cho phép chọn khối qua POST (khi submit) hoặc GET (?grade=8 khi đổi khối)
 $reqGrade = (int)($_POST['grade'] ?? $_GET['grade'] ?? 0);
 if ($reqGrade > 0 && in_array($reqGrade, $gradeOptions, true)) {
     $defaultGrade = $reqGrade;
@@ -224,7 +221,6 @@ if ($defaultSubjectId === 0) {
     }
 }
 
-// Danh sách môn đưa vào <select>: ưu tiên môn thuộc khối đang chọn (hoặc môn không gắn khối)
 $subjectOptions = array_values(array_filter(
     $allSubjects,
     fn($sj) => (int)$sj['grade'] === $defaultGrade || (int)$sj['grade'] === 0
@@ -421,7 +417,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'creat
                     $selectedQuestionIds = array_values(array_intersect($selectedQuestionIds, $validIds));
                 }
             } else {
-                $topicId     = (int)($_POST['auto_topic_id'] ?? 0);
+                // Hỗ trợ trộn 1 chủ đề, nhiều chủ đề (auto_topic_ids[]) hoặc tất cả chủ đề (auto_all_topics = 1)
+                $useAllTopics = ((int)($_POST['auto_all_topics'] ?? 0) === 1);
+                $rawTopicIds  = $_POST['auto_topic_ids'] ?? [];
+                if (!is_array($rawTopicIds)) {
+                    $rawTopicIds = [];
+                }
+                $topicIds = array_values(
+                    array_unique(
+                        array_filter(array_map('intval', $rawTopicIds), fn($id) => $id > 0)
+                    )
+                );
+
+                // Tương thích ngược nếu còn auto_topic_id đơn lẻ
+                if (empty($topicIds) && !empty($_POST['auto_topic_id'])) {
+                    $singleTid = (int)$_POST['auto_topic_id'];
+                    if ($singleTid > 0) {
+                        $topicIds = [$singleTid];
+                    }
+                }
+
+                if (!$useAllTopics && empty($topicIds)) {
+                    throw new Exception('Vui lòng chọn ít nhất 1 chủ đề hoặc tích "Tất cả chủ đề" để trộn đề ngẫu nhiên.');
+                }
+
                 $countEasy   = max(0, (int)($_POST['count_easy'] ?? 0));
                 $countMedium = max(0, (int)($_POST['count_medium'] ?? 0));
                 $countHard   = max(0, (int)($_POST['count_hard'] ?? 0));
@@ -437,8 +456,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'creat
                 ];
 
                 $autoSubjectSql = $isHistorySubject
-                    ? "(t.subject_id = :subject_id OR LOWER(TRIM(IFNULL(ts.subject_name, ''))) = :subject_name OR t.subject_id IS NULL OR t.subject_id = 0)"
-                    : "(t.subject_id = :subject_id OR LOWER(TRIM(IFNULL(ts.subject_name, ''))) = :subject_name)";
+                    ? "(t.subject_id = ? OR LOWER(TRIM(IFNULL(ts.subject_name, ''))) = ? OR t.subject_id IS NULL OR t.subject_id = 0)"
+                    : "(t.subject_id = ? OR LOWER(TRIM(IFNULL(ts.subject_name, ''))) = ?)";
 
                 foreach ($levelsMap as $level => $count) {
                     if ($count <= 0) continue;
@@ -447,29 +466,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'creat
                             FROM questions q
                             JOIN topics t ON q.topic_id = t.topic_id
                             LEFT JOIN subjects ts ON t.subject_id = ts.subject_id
-                            WHERE t.grade = :grade 
+                            WHERE t.grade = ?
                             AND {$autoSubjectSql}
-                            AND q.user_id = :user_id 
-                            AND q.difficulty = :level";
+                            AND q.user_id = ?
+                            AND q.difficulty = ?";
 
-                    if ($topicId > 0) {
-                        $sql .= " AND q.topic_id = :topic_id";
+                    $params = [$grade, $subjectId, $selectedSubjectNorm, $userId, $level];
+
+                    if (!$useAllTopics && !empty($topicIds)) {
+                        $inPlaceholders = implode(',', array_fill(0, count($topicIds), '?'));
+                        $sql .= " AND q.topic_id IN ($inPlaceholders)";
+                        $params = array_merge($params, $topicIds);
                     }
-                    $sql .= " ORDER BY RAND() LIMIT :limit";
+
+                    $sql .= " ORDER BY RAND() LIMIT " . (int)$count;
 
                     $stmtRandom = $conn->prepare($sql);
-                    $stmtRandom->bindValue(':grade', $grade, PDO::PARAM_INT);
-                    $stmtRandom->bindValue(':subject_id', $subjectId, PDO::PARAM_INT);
-                    $stmtRandom->bindValue(':subject_name', $selectedSubjectNorm, PDO::PARAM_STR);
-                    $stmtRandom->bindValue(':user_id', $userId, PDO::PARAM_INT);
-                    $stmtRandom->bindValue(':level', $level, PDO::PARAM_STR);
-                    $stmtRandom->bindValue(':limit', $count, PDO::PARAM_INT);
-
-                    if ($topicId > 0) {
-                        $stmtRandom->bindValue(':topic_id', $topicId, PDO::PARAM_INT);
-                    }
-
-                    $stmtRandom->execute();
+                    $stmtRandom->execute($params);
                     $fetchedIds = array_map('intval', $stmtRandom->fetchAll(PDO::FETCH_COLUMN));
                     $selectedQuestionIds = array_merge($selectedQuestionIds, $fetchedIds);
                 }
@@ -528,7 +541,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'creat
     }
 }
 
-// 5. Lấy chủ đề và câu hỏi
+// 5. Lấy chủ đề và câu hỏi (kèm 4 đáp án A, B, C, D & đáp án đúng để hiển thị khung View)
 $stmtTopics = $conn->prepare(
     "SELECT t.topic_id, t.topic_name, t.grade, t.subject_id, ts.subject_name
      FROM topics t
@@ -555,19 +568,43 @@ $stmtQuestions->execute(['user_id' => $userId]);
 
 $questionsBank = $stmtQuestions->fetchAll(PDO::FETCH_ASSOC);
 $questionCounts = [6 => 0, 7 => 0, 8 => 0, 9 => 0];
-$jsQuestionsData = [];
+
+// Lấy toàn bộ đáp án của các câu hỏi thuộc giáo viên này
+$answersByQuestion = [];
+if (!empty($questionsBank)) {
+    $qIds = array_map('intval', array_column($questionsBank, 'question_id'));
+    $placeholders = implode(',', array_fill(0, count($qIds), '?'));
+    $stmtAns = $conn->prepare(
+        "SELECT question_id, option_code, content, is_correct
+         FROM answers
+         WHERE question_id IN ($placeholders)
+         ORDER BY FIELD(option_code, 'A', 'B', 'C', 'D')"
+    );
+    $stmtAns->execute($qIds);
+    foreach ($stmtAns->fetchAll(PDO::FETCH_ASSOC) as $ans) {
+        $qid = (int)$ans['question_id'];
+        $code = strtoupper(trim((string)$ans['option_code']));
+        $answersByQuestion[$qid]['options'][$code] = (string)$ans['content'];
+        if ((int)$ans['is_correct'] === 1) {
+            $answersByQuestion[$qid]['correct'] = $code;
+        }
+    }
+}
 
 foreach ($questionsBank as &$question) {
+    $qid = (int)$question['question_id'];
     $question['subject_norm'] = normalizeSubjectName($question['subject_name'] ?? null, (int)($question['subject_id'] ?? 0));
+    $question['options'] = [
+        'A' => $answersByQuestion[$qid]['options']['A'] ?? '',
+        'B' => $answersByQuestion[$qid]['options']['B'] ?? '',
+        'C' => $answersByQuestion[$qid]['options']['C'] ?? '',
+        'D' => $answersByQuestion[$qid]['options']['D'] ?? '',
+    ];
+    $question['correct_option'] = $answersByQuestion[$qid]['correct'] ?? 'A';
+
     $g = (int)$question['grade'];
     if (isset($questionCounts[$g])) {
         $questionCounts[$g]++;
     }
-    $jsQuestionsData[] = [
-        'g' => (int)$question['grade'],
-        't' => (int)$question['topic_id'],
-        's' => (int)$question['subject_id'],
-        'd' => strtoupper($question['difficulty'] ?? 'EASY')
-    ];
 }
 unset($question);
