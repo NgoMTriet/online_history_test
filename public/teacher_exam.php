@@ -255,7 +255,24 @@ foreach ($allSubjects as $subj) {
                             </span>
                         </div>
                     </div>
-                    <input type="text" id="questionSearch" style="max-width: 300px;" placeholder="🔎 Tìm nội dung câu hỏi...">
+
+                    <!-- LỌC THEO CHỦ ĐỀ + Ô TÌM KIẾM -->
+                    <div class="manual-filter-controls">
+                        <select id="manualTopicFilter" class="manual-topic-select" aria-label="Lọc theo chủ đề">
+                            <option value="0">-- Tất cả chủ đề --</option>
+                            <?php foreach ($allTopics as $t): ?>
+                                <option
+                                    value="<?= (int)$t['topic_id'] ?>"
+                                    data-grade="<?= (int)$t['grade'] ?>"
+                                    data-subject="<?= (int)$t['subject_id'] ?>"
+                                    data-subject-name="<?= htmlspecialchars((string)$t['subject_norm'], ENT_QUOTES, 'UTF-8') ?>"
+                                >
+                                    <?= htmlspecialchars($t['topic_name'], ENT_QUOTES, 'UTF-8') ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <input type="text" id="questionSearch" style="max-width: 260px;" placeholder="🔎 Tìm nội dung câu hỏi...">
+                    </div>
                 </div>
 
                 <div class="q-list">
@@ -269,7 +286,9 @@ foreach ($allSubjects as $subj) {
                         ?>
                         <div
                             class="q-item question-row"
+                            data-id="<?= (int)$q['question_id'] ?>"
                             data-grade="<?= (int)$q['grade'] ?>"
+                            data-topic="<?= (int)$q['topic_id'] ?>"
                             data-subject="<?= (int)$q['subject_id'] ?>"
                             data-subject-name="<?= htmlspecialchars((string)$q['subject_norm'], ENT_QUOTES, 'UTF-8') ?>"
                             data-difficulty="<?= htmlspecialchars($diffUpper, ENT_QUOTES, 'UTF-8') ?>"
@@ -284,29 +303,54 @@ foreach ($allSubjects as $subj) {
                         </div>
                     <?php endforeach; ?>
                 </div>
+
+                <!-- KHUNG VIEW XEM CÂU HỎI ĐÃ THÊM + 4 ĐÁP ÁN + ĐÁP ÁN ĐÚNG -->
+                <div class="selected-preview-box" id="selectedPreviewBox" hidden>
+                    <div class="selected-preview-header">
+                        <h3>👁️ Xem trước các câu hỏi đã chọn (<span id="previewTotalCount">0</span> câu)</h3>
+                        <button type="button" class="btn-clear-selected" onclick="clearAllSelectedQuestions()">🗑️ Bỏ chọn tất cả</button>
+                    </div>
+                    <div class="selected-preview-list" id="selectedPreviewList"></div>
+                </div>
             </div>
 
-            <!-- 2. BỐC NGẪU NHIÊN CHỦ ĐỀ & 3 MỨC ĐỘ -->
+            <!-- 2. BỐC NGẪU NHIÊN CHỦ ĐỀ & 3 MỨC ĐỘ (CHO PHÉP TRỘN NHIỀU CHỦ ĐỀ HOẶC TẤT CẢ) -->
             <div id="autoSection" hidden>
                 <div class="auto-panel">
-                    <div class="form-group">
-                        <label for="autoTopic">Chọn Chủ đề bài học</label>
-                        <select name="auto_topic_id" id="autoTopic" disabled>
-                            <option value="0">-- Tất cả các chủ đề (Toàn bộ chương trình lớp) --</option>
-                            <?php foreach ($allTopics as $t): ?>
-                                <option
-                                    value="<?= (int)$t['topic_id'] ?>"
-                                    data-grade="<?= (int)$t['grade'] ?>"
-                                    data-subject="<?= (int)$t['subject_id'] ?>"
-                                    data-subject-name="<?= htmlspecialchars((string)$t['subject_norm'], ENT_QUOTES, 'UTF-8') ?>"
-                                >
-                                    Lớp <?= (int)$t['grade'] ?> - <?= htmlspecialchars($t['topic_name']) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
+                    <div class="auto-topics-toolbar">
+                        <label style="margin: 0;">Chọn Chủ đề bài học để trộn đề (có thể chọn nhiều chủ đề):</label>
+                        <label class="auto-all-topics-chip" for="autoAllTopics">
+                            <input type="checkbox" id="autoAllTopics" name="auto_all_topics" value="1" disabled>
+                            <span>📚 Tất cả chủ đề</span>
+                        </label>
                     </div>
 
-                    <label style="margin-top: 15px;">Cấu hình số lượng câu hỏi theo 3 mức độ:</label>
+                    <!-- DANH SÁCH CHỦ ĐỀ TÍCH CHỌN TRỘN -->
+                    <div class="auto-topic-chips-grid" id="autoTopicChipsGrid">
+                        <?php foreach ($allTopics as $t): ?>
+                            <label
+                                class="auto-topic-chip"
+                                data-grade="<?= (int)$t['grade'] ?>"
+                                data-subject="<?= (int)$t['subject_id'] ?>"
+                                data-subject-name="<?= htmlspecialchars((string)$t['subject_norm'], ENT_QUOTES, 'UTF-8') ?>"
+                            >
+                                <input
+                                    type="checkbox"
+                                    class="auto-topic-checkbox"
+                                    name="auto_topic_ids[]"
+                                    value="<?= (int)$t['topic_id'] ?>"
+                                    data-topic-name="<?= htmlspecialchars($t['topic_name'], ENT_QUOTES, 'UTF-8') ?>"
+                                    disabled
+                                >
+                                <span><?= htmlspecialchars($t['topic_name'], ENT_QUOTES, 'UTF-8') ?></span>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+
+                    <!-- KHUNG NHÌN CHI TIẾT CỦA TỪNG CHỦ ĐỀ ĐÃ CHỌN -->
+                    <div class="auto-topics-overview" id="autoTopicsOverview" hidden></div>
+
+                    <label style="margin-top: 15px;">Cấu hình tổng số lượng câu hỏi bốc ngẫu nhiên từ các chủ đề đã chọn:</label>
                     <div class="three-columns" style="margin-top: 10px;">
                         <div class="form-group">
                             <label style="font-weight: 500; color: #166534;">
@@ -357,19 +401,35 @@ foreach ($allSubjects as $subj) {
     const modeAuto             = document.getElementById('modeAuto');
     const manualSection        = document.getElementById('manualSection');
     const autoSection          = document.getElementById('autoSection');
-    const autoTopic            = document.getElementById('autoTopic');
-    const autoInputs           = document.querySelectorAll('.auto-input');
+    const manualTopicFilter    = document.getElementById('manualTopicFilter');
     const questionSearch       = document.getElementById('questionSearch');
     const selectedCount        = document.getElementById('selectedCount');
     const visibleQuestionCount = document.getElementById('visibleQuestionCount');
+    const selectedPreviewBox   = document.getElementById('selectedPreviewBox');
+    const selectedPreviewList  = document.getElementById('selectedPreviewList');
+    const previewTotalCount    = document.getElementById('previewTotalCount');
+    const autoAllTopics        = document.getElementById('autoAllTopics');
+    const autoTopicsOverview   = document.getElementById('autoTopicsOverview');
+    const autoInputs           = document.querySelectorAll('.auto-input');
 
+    // Dữ liệu đầy đủ câu hỏi + 4 đáp án + đáp án đúng từ PHP
     const questionsBankData = <?= json_encode(array_map(fn($q) => [
-        'grade'       => (int)$q['grade'],
-        'topic_id'    => (int)$q['topic_id'],
-        'subject_id'  => (int)$q['subject_id'],
-        'subjectName' => (string)$q['subject_norm'],
-        'difficulty'  => strtoupper($q['difficulty'] ?? 'EASY')
+        'question_id'    => (int)$q['question_id'],
+        'content'        => (string)$q['content'],
+        'grade'          => (int)$q['grade'],
+        'topic_id'       => (int)$q['topic_id'],
+        'topic_name'     => (string)$q['topic_name'],
+        'subject_id'     => (int)$q['subject_id'],
+        'subjectName'    => (string)$q['subject_norm'],
+        'difficulty'     => strtoupper($q['difficulty'] ?? 'EASY'),
+        'options'        => $q['options'],
+        'correct_option' => $q['correct_option']
     ], $questionsBank), JSON_UNESCAPED_UNICODE) ?>;
+
+    const questionsById = {};
+    questionsBankData.forEach(item => {
+        questionsById[item.question_id] = item;
+    });
 
     const visibilityDescriptions = {
         PUBLIC: 'Mọi học sinh trên hệ thống đều có thể nhìn thấy và làm đề này.',
@@ -377,6 +437,15 @@ foreach ($allSubjects as $subj) {
         GRADE:  'Tất cả học sinh thuộc các lớp của khối đã chọn trong trường (VD: 7A1, 7A2...) đều làm được đề này.',
         CLASS:  'Chỉ học sinh thuộc các lớp ra đề được chọn bên dưới (VD: 7A1, 7A2) mới làm được đề này.'
     };
+
+    function escapeHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
 
     function syncExamTimeBounds() {
         if (!startTimeInput || !endTimeInput) return;
@@ -490,26 +559,49 @@ foreach ($allSubjects as $subj) {
         autoSection.hidden = isManual;
 
         document.querySelectorAll('.question-checkbox').forEach(cb => cb.disabled = !isManual);
-        autoTopic.disabled = isManual;
+        autoAllTopics.disabled = isManual;
         autoInputs.forEach(input => input.disabled = isManual);
 
+        updateManualTopicFilterOptions();
         updateQuestionList();
-        updateTopicOptions();
+        updateAutoTopicChips();
         updateSelectedCount();
+    }
+
+    /* ===== PHẦN 1: LỌC CHỦ ĐỀ & VIEW CÂU HỎI ĐÃ CHỌN Ở CHẾ ĐỘ CHỌN TAY ===== */
+    function updateManualTopicFilterOptions() {
+        if (!manualTopicFilter) return;
+        const grade = gradeSelect.value;
+        const selectedSubj = getSelectedSubjectInfo();
+
+        Array.from(manualTopicFilter.options).forEach(opt => {
+            if (opt.value === '0') return;
+            const match = opt.dataset.grade === grade
+                && isSameSubject(opt.dataset.subject, opt.dataset.subjectName || '', selectedSubj);
+            opt.hidden = !match;
+        });
+
+        const currentOpt = manualTopicFilter.selectedOptions[0];
+        if (currentOpt && currentOpt.hidden) {
+            manualTopicFilter.value = '0';
+        }
     }
 
     function updateQuestionList() {
         const grade = gradeSelect.value;
         const selectedSubj = getSelectedSubjectInfo();
+        const topicFilterId = manualTopicFilter ? manualTopicFilter.value : '0';
         const kw = questionSearch.value.trim().toLowerCase();
         let visibleCount = 0;
         const availCounts = { EASY: 0, MEDIUM: 0, HARD: 0 };
 
         document.querySelectorAll('.question-row').forEach(row => {
-            const sameGrade = row.dataset.grade === grade
+            const sameGradeSubj = row.dataset.grade === grade
                 && isSameSubject(row.dataset.subject, row.dataset.subjectName || '', selectedSubj);
+            const matchTopic  = (topicFilterId === '0' || row.dataset.topic === topicFilterId);
             const matchSearch = row.dataset.search.includes(kw);
-            const show = sameGrade && matchSearch;
+            const show = sameGradeSubj && matchTopic && matchSearch;
+
             row.hidden = !show;
             if (show) {
                 visibleCount++;
@@ -528,43 +620,76 @@ foreach ($allSubjects as $subj) {
         document.getElementById('manualAvailHard').textContent   = availCounts.HARD;
     }
 
-    function updateAutoAvailableCounts() {
-        const grade = parseInt(gradeSelect.value, 10) || 0;
-        const selectedSubj = getSelectedSubjectInfo();
-        const topicId = parseInt(autoTopic.value, 10) || 0;
-        const counts = { EASY: 0, MEDIUM: 0, HARD: 0 };
+    function renderSelectedPreview() {
+        const checkedBoxes = Array.from(document.querySelectorAll('.question-checkbox:checked:not(:disabled)'));
+        previewTotalCount.textContent = checkedBoxes.length;
 
-        questionsBankData.forEach(item => {
-            if (item.grade !== grade) return;
-            if (!isSameSubject(String(item.subject_id), item.subjectName || '', selectedSubj)) return;
-            if (topicId > 0 && item.topic_id !== topicId) return;
+        if (checkedBoxes.length === 0) {
+            selectedPreviewBox.hidden = true;
+            selectedPreviewList.innerHTML = '';
+            return;
+        }
 
-            if (counts[item.difficulty] !== undefined) {
-                counts[item.difficulty]++;
-            }
+        selectedPreviewBox.hidden = false;
+        let html = '';
+
+        checkedBoxes.forEach((cb, idx) => {
+            const qId = parseInt(cb.value, 10);
+            const q = questionsById[qId];
+            if (!q) return;
+
+            let badgeClass = 'badge-easy';
+            let diffLabel  = 'Dễ';
+            if (q.difficulty === 'MEDIUM') { badgeClass = 'badge-medium'; diffLabel = 'Trung bình'; }
+            if (q.difficulty === 'HARD')   { badgeClass = 'badge-hard';   diffLabel = 'Khó'; }
+
+            const correctCode = (q.correct_option || 'A').toUpperCase();
+            let optionsHtml = '';
+            ['A', 'B', 'C', 'D'].forEach(code => {
+                const optText = (q.options && q.options[code]) ? q.options[code] : '';
+                const isRight = (code === correctCode);
+                optionsHtml += `
+                    <div class="preview-opt ${isRight ? 'is-correct' : ''}">
+                        <strong>${code}.</strong> ${optText !== '' ? escapeHtml(optText) : '<em>(Trống)</em>'}
+                        ${isRight ? '<span class="preview-correct-badge">✓ Đáp án đúng</span>' : ''}
+                    </div>
+                `;
+            });
+
+            html += `
+                <div class="preview-q-card">
+                    <div class="preview-q-top">
+                        <div class="preview-q-title">
+                            <span style="color:#2563eb;">Câu ${idx + 1}.</span>
+                            <span class="q-badge ${badgeClass}" style="margin: 0 4px;">${diffLabel}</span>
+                            <span style="color:#64748b; font-weight:600;">[${escapeHtml(q.topic_name)}]</span>
+                            ${escapeHtml(q.content)}
+                        </div>
+                        <button type="button" class="btn-remove-preview-q" onclick="uncheckQuestion(${qId})">✕ Bỏ chọn</button>
+                    </div>
+                    <div class="preview-options-grid">
+                        ${optionsHtml}
+                    </div>
+                </div>
+            `;
         });
 
-        document.getElementById('autoAvailEasy').textContent   = counts.EASY;
-        document.getElementById('autoAvailMedium').textContent = counts.MEDIUM;
-        document.getElementById('autoAvailHard').textContent   = counts.HARD;
-
-        document.getElementById('inputCountEasy').max   = counts.EASY;
-        document.getElementById('inputCountMedium').max = counts.MEDIUM;
-        document.getElementById('inputCountHard').max   = counts.HARD;
+        selectedPreviewList.innerHTML = html;
     }
 
-    function updateTopicOptions() {
-        const grade = gradeSelect.value;
-        const selectedSubj = getSelectedSubjectInfo();
+    function uncheckQuestion(qId) {
+        const cb = document.getElementById('q_' + qId);
+        if (cb) {
+            cb.checked = false;
+            updateSelectedCount();
+        }
+    }
 
-        Array.from(autoTopic.options).forEach(opt => {
-            if (opt.value === "0") return;
-            const match = opt.dataset.grade === grade
-                && isSameSubject(opt.dataset.subject, opt.dataset.subjectName || '', selectedSubj);
-            opt.hidden = !match;
+    function clearAllSelectedQuestions() {
+        document.querySelectorAll('.question-checkbox:checked').forEach(cb => {
+            cb.checked = false;
         });
-        autoTopic.value = "0";
-        updateAutoAvailableCounts();
+        updateSelectedCount();
     }
 
     function updateSelectedCount() {
@@ -586,14 +711,179 @@ foreach ($allSubjects as $subj) {
         document.getElementById('manualSelEasy').textContent   = selCounts.EASY;
         document.getElementById('manualSelMedium').textContent = selCounts.MEDIUM;
         document.getElementById('manualSelHard').textContent   = selCounts.HARD;
+
+        renderSelectedPreview();
+    }
+
+    /* ===== PHẦN 2: RANDOM NHIỀU CHỦ ĐỀ / TẤT CẢ CHỦ ĐỀ & KHUNG NHÌN TỪNG CHỦ ĐỀ ===== */
+    function updateAutoTopicChips() {
+        const grade = gradeSelect.value;
+        const selectedSubj = getSelectedSubjectInfo();
+        const isAutoMode = modeAuto.checked;
+        const allChecked = autoAllTopics.checked;
+
+        document.querySelectorAll('.auto-topic-chip').forEach(chip => {
+            const match = chip.dataset.grade === grade
+                && isSameSubject(chip.dataset.subject, chip.dataset.subjectName || '', selectedSubj);
+            const cb = chip.querySelector('.auto-topic-checkbox');
+
+            chip.style.display = match ? 'flex' : 'none';
+            if (cb) {
+                if (!match) {
+                    cb.checked = false;
+                    cb.disabled = true;
+                } else {
+                    cb.disabled = !isAutoMode || allChecked;
+                    if (allChecked) {
+                        cb.checked = true;
+                    }
+                }
+            }
+        });
+
+        updateAutoAvailableAndOverview();
+    }
+
+    function updateAutoAvailableAndOverview() {
+        const grade = parseInt(gradeSelect.value, 10) || 0;
+        const selectedSubj = getSelectedSubjectInfo();
+        const useAll = autoAllTopics.checked;
+
+        // Xác định danh sách chủ đề đang được chọn
+        const activeTopics = [];
+        document.querySelectorAll('.auto-topic-chip').forEach(chip => {
+            if (chip.style.display === 'none') return;
+            const cb = chip.querySelector('.auto-topic-checkbox');
+            if (!cb) return;
+            if (useAll || cb.checked) {
+                activeTopics.push({
+                    id: parseInt(cb.value, 10),
+                    name: cb.dataset.topicName || ''
+                });
+            }
+        });
+
+        const activeTopicIds = new Set(activeTopics.map(t => t.id));
+        const totalCounts = { EASY: 0, MEDIUM: 0, HARD: 0 };
+        const byTopicMap = {};
+
+        activeTopics.forEach(t => {
+            byTopicMap[t.id] = {
+                id: t.id,
+                name: t.name,
+                EASY: 0,
+                MEDIUM: 0,
+                HARD: 0,
+                questions: []
+            };
+        });
+
+        questionsBankData.forEach(item => {
+            if (item.grade !== grade) return;
+            if (!isSameSubject(String(item.subject_id), item.subjectName || '', selectedSubj)) return;
+            if (!activeTopicIds.has(item.topic_id)) return;
+
+            if (totalCounts[item.difficulty] !== undefined) {
+                totalCounts[item.difficulty]++;
+            }
+            if (byTopicMap[item.topic_id]) {
+                if (byTopicMap[item.topic_id][item.difficulty] !== undefined) {
+                    byTopicMap[item.topic_id][item.difficulty]++;
+                }
+                byTopicMap[item.topic_id].questions.push(item);
+            }
+        });
+
+        document.getElementById('autoAvailEasy').textContent   = totalCounts.EASY;
+        document.getElementById('autoAvailMedium').textContent = totalCounts.MEDIUM;
+        document.getElementById('autoAvailHard').textContent   = totalCounts.HARD;
+
+        document.getElementById('inputCountEasy').max   = totalCounts.EASY;
+        document.getElementById('inputCountMedium').max = totalCounts.MEDIUM;
+        document.getElementById('inputCountHard').max   = totalCounts.HARD;
+
+        // Render khung nhìn chi tiết từng chủ đề khi chọn >= 1 chủ đề
+        if (activeTopics.length === 0) {
+            autoTopicsOverview.hidden = true;
+            autoTopicsOverview.innerHTML = '';
+            return;
+        }
+
+        autoTopicsOverview.hidden = false;
+        let overviewHtml = `
+            <div style="font-size: 13.5px; font-weight: 700; color: #1e3a8a;">
+                📊 Thống kê chi tiết ${activeTopics.length} chủ đề đã chọn để trộn đề:
+            </div>
+        `;
+
+        activeTopics.forEach(t => {
+            const info = byTopicMap[t.id];
+            const totalInTopic = info.EASY + info.MEDIUM + info.HARD;
+
+            let qItemsHtml = '';
+            if (info.questions.length > 0) {
+                info.questions.forEach((qItem, idx) => {
+                    let badgeText = 'Dễ';
+                    let badgeColor = '#166534';
+                    if (qItem.difficulty === 'MEDIUM') { badgeText = 'TB'; badgeColor = '#92400e'; }
+                    if (qItem.difficulty === 'HARD')   { badgeText = 'Khó'; badgeColor = '#991b1b'; }
+
+                    qItemsHtml += `
+                        <li>
+                            <strong style="color:${badgeColor};">[${badgeText}]</strong>
+                            Câu ${idx + 1}: ${escapeHtml(qItem.content)}
+                        </li>
+                    `;
+                });
+            } else {
+                qItemsHtml = '<li style="color:#94a3b8;">Chủ đề này chưa có câu hỏi nào.</li>';
+            }
+
+            overviewHtml += `
+                <div class="auto-topic-detail-card">
+                    <div class="auto-topic-detail-head">
+                        <div class="auto-topic-detail-title">📖 ${escapeHtml(info.name)}</div>
+                        <div class="auto-topic-stats-badges">
+                            <span class="stat-pill-total">Tổng: ${totalInTopic} câu</span>
+                            <span class="stat-pill-easy">🟢 Dễ: ${info.EASY}</span>
+                            <span class="stat-pill-med">🟡 Trung bình: ${info.MEDIUM}</span>
+                            <span class="stat-pill-hard">🔴 Khó: ${info.HARD}</span>
+                        </div>
+                    </div>
+                    <details class="auto-topic-questions-toggle">
+                        <summary>Xem danh sách ${totalInTopic} câu hỏi của chủ đề này</summary>
+                        <ul class="auto-topic-mini-list">
+                            ${qItemsHtml}
+                        </ul>
+                    </details>
+                </div>
+            `;
+        });
+
+        autoTopicsOverview.innerHTML = overviewHtml;
     }
 
     visibilitySelect.addEventListener('change', updateVisibilityUI);
     schoolNameInput.addEventListener('input', updateVisibilityUI);
+    if (manualTopicFilter) {
+        manualTopicFilter.addEventListener('change', updateQuestionList);
+    }
     questionSearch.addEventListener('input', updateQuestionList);
-    autoTopic.addEventListener('change', updateAutoAvailableCounts);
     modeManual.addEventListener('change', toggleMode);
     modeAuto.addEventListener('change', toggleMode);
+
+    autoAllTopics.addEventListener('change', function() {
+        updateAutoTopicChips();
+    });
+
+    document.querySelectorAll('.auto-topic-checkbox').forEach(cb => {
+        cb.addEventListener('change', function() {
+            if (!this.checked && autoAllTopics.checked) {
+                autoAllTopics.checked = false;
+            }
+            updateAutoAvailableAndOverview();
+        });
+    });
 
     document.querySelectorAll('.question-checkbox').forEach(cb => {
         cb.addEventListener('change', updateSelectedCount);
@@ -622,6 +912,15 @@ foreach ($allSubjects as $subj) {
         if (modeManual.checked && selectedCount.textContent === '0') {
             e.preventDefault();
             alert('Vui lòng chọn ít nhất 1 câu hỏi.');
+            return;
+        }
+
+        if (modeAuto.checked) {
+            const checkedTopics = document.querySelectorAll('.auto-topic-checkbox:checked').length;
+            if (!autoAllTopics.checked && checkedTopics === 0) {
+                e.preventDefault();
+                alert('Vui lòng tích chọn ít nhất 1 chủ đề hoặc chọn "Tất cả chủ đề" để trộn đề.');
+            }
         }
     });
 
