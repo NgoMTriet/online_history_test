@@ -20,6 +20,7 @@ function loginUrl(string $query = ''): string
 {
     return '/login.php' . ($query !== '' ? '?' . $query : '');
 }
+
 try {
     switch ($action) {
 
@@ -81,7 +82,7 @@ try {
                  VALUES (?, ?, ?, ?, ?, ?)'
             );
 
-            // Giáo viên có thể cần Admin duyệt.
+            // Giáo viên cần Admin duyệt
             $status = $role === 'TEACHER' ? 'PENDING' : 'ACTIVE';
 
             $stmt->execute([
@@ -137,17 +138,14 @@ try {
             $_SESSION['email'] = $user['email'];
             $_SESSION['role'] = $user['role'];
 
-            // Admin vào trang quản trị, giáo viên vào trang giáo viên,
-            // học viên về trang chủ
-            if ($user['role'] === 'ADMIN') {
+            $role = strtoupper(trim((string) ($user['role'] ?? '')));
+
+            if ($role === 'ADMIN') {
                 redirectTo('/admin_dashboard.php');
+            } else {
+                redirectTo('/index.php');
             }
-
-            if ($user['role'] === 'TEACHER') {
-                redirectTo('/teacher_dashboard.php');
-            }
-
-            redirectTo('/index.php');
+            break;
 
         // =========================
         // ĐĂNG XUẤT
@@ -169,138 +167,133 @@ try {
                 );
             }
 
-        session_destroy();
+            session_destroy();
 
-        redirectTo('/login.php?logout=success');
+            redirectTo('/login.php?logout=success');
+            break;
 
         // =========================
         // GỬI LIÊN KẾT ĐẶT LẠI MẬT KHẨU
         // =========================
-        
-case 'forgot':
-    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-        redirectTo('/forgot_password.php');
-    }
+        case 'forgot':
+            if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+                redirectTo('/forgot_password.php');
+            }
 
-    $email = trim($_POST['email'] ?? '');
+            $email = trim($_POST['email'] ?? '');
 
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        redirectTo('/forgot_password.php?error=mail');
-    }
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                redirectTo('/forgot_password.php?error=email');
+            }
 
-    $stmt = $conn->prepare(
-        'SELECT user_id FROM users WHERE email = ? LIMIT 1'
-    );
-    $stmt->execute([$email]);
-    $user = $stmt->fetch(PDO::FETCH_ASSOC);
-
-    // Không tiết lộ email có đăng ký tài khoản hay không.
-    if ($user) {
-        $token = bin2hex(random_bytes(32));
-        $tokenHash = hash('sha256', $token);
-        $expiresAt = date('Y-m-d H:i:s', time() + 3600);
-
-        // Vô hiệu hóa các liên kết cũ chưa sử dụng.
-        $stmt = $conn->prepare(
-            'UPDATE password_resets
-             SET used_at = NOW()
-             WHERE user_id = ? AND used_at IS NULL'
-        );
-        $stmt->execute([$user['user_id']]);
-
-        // Lưu bản băm của token, không lưu token gốc.
-        $stmt = $conn->prepare(
-            'INSERT INTO password_resets
-             (user_id, token_hash, expires_at, used_at)
-             VALUES (?, ?, ?, NULL)'
-        );
-        $stmt->execute([
-            $user['user_id'],
-            $tokenHash,
-            $expiresAt
-        ]);
-
-        $resetUrl = 'http://' . $_SERVER['HTTP_HOST']
-            . '/reset-password.php?token='
-            . urlencode($token);
-            
-        $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
-
-        try {
-            $mail->isSMTP();
-            $mail->Host = 'smtp.gmail.com';
-            $mail->SMTPAuth = true;
-
-            $mailConfig = require __DIR__ . '/../config/mail.php';
-
-            $mail->Username = $mailConfig['username'];
-            $mail->Password = $mailConfig['password'];
-
-            $mail->SMTPSecure =
-                \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
-
-            $mail->Port = 587;
-            $mail->CharSet = 'UTF-8';
-
-            $mail->setFrom(
-                $mailConfig['username'],
-                'TestSuViet.com'
+            $stmt = $conn->prepare(
+                'SELECT user_id FROM users WHERE email = ? LIMIT 1'
             );
+            $stmt->execute([$email]);
+            $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
-            $mail->addAddress($email);
+            // Thông báo riêng nếu email chưa đăng ký tài khoản
+            if (!$user) {
+                redirectTo('/forgot_password.php?error=not_found');
+            }
 
-            $mail->isHTML(true);
-            $mail->Subject = 'Dat lai mat khau TestSuViet.com';
+            $token = bin2hex(random_bytes(32));
+            $tokenHash = hash('sha256', $token);
+            $expiresAt = date('Y-m-d H:i:s', time() + 3600);
 
-            $safeUrl = htmlspecialchars(
-                $resetUrl,
-                ENT_QUOTES,
-                'UTF-8'
-            );
-
-            $mail->Body = '
-                <h2>Yêu cầu đặt lại mật khẩu</h2>
-                <p>Nhấn vào nút bên dưới để tạo mật khẩu mới.</p>
-                <p>
-                    <a href="' . $safeUrl . '"
-                       style="display:inline-block;padding:12px 20px;
-                       background:#2563eb;color:white;
-                       text-decoration:none;border-radius:6px">
-                       Đặt lại mật khẩu
-                    </a>
-                </p>
-                <p>Liên kết có hiệu lực trong 1 giờ và chỉ dùng một lần.</p>
-                <p>Nếu bạn không yêu cầu, hãy bỏ qua email này.</p>
-            ';
-
-            $mail->AltBody =
-                "Dat lai mat khau tai: " . $resetUrl
-                . "\nLien ket het han sau 1 gio.";
-
-            $mail->send();
-        } catch (\PHPMailer\PHPMailer\Exception $e) {
-    error_log('[MAIL ERROR] ' . $e->getMessage());
-    error_log('[MAIL DEBUG] ' . $mail->ErrorInfo);
-
-    redirectTo('/forgot_password.php?error=mail');
-            // Không giữ token chưa gửi được email.
+            // Vô hiệu hóa các liên kết cũ chưa sử dụng
             $stmt = $conn->prepare(
                 'UPDATE password_resets
                  SET used_at = NOW()
-                 WHERE user_id = ? AND token_hash = ?'
+                 WHERE user_id = ? AND used_at IS NULL'
             );
-            $stmt->execute([$user['user_id'], $tokenHash]);
+            $stmt->execute([$user['user_id']]);
 
-            redirectTo(
-                '/forgot_password.php?error=mail'
+            // Lưu bản băm của token vào cơ sở dữ liệu
+            $stmt = $conn->prepare(
+                'INSERT INTO password_resets
+                 (user_id, token_hash, expires_at, used_at)
+                 VALUES (?, ?, ?, NULL)'
             );
-        }
-    }
+            $stmt->execute([
+                $user['user_id'],
+                $tokenHash,
+                $expiresAt
+            ]);
 
-    redirectTo(
-        '/forgot_password.php?sent=1'
-    );
-    break;
+            $resetUrl = 'http://' . $_SERVER['HTTP_HOST']
+                . '/reset-password.php?token='
+                . urlencode($token);
+
+            $mail = new \PHPMailer\PHPMailer\PHPMailer(true);
+
+            try {
+                $mail->isSMTP();
+                $mail->Host = 'smtp.gmail.com';
+                $mail->SMTPAuth = true;
+
+                $mailConfig = require __DIR__ . '/../config/mail.php';
+
+                $mail->Username = $mailConfig['username'];
+                $mail->Password = $mailConfig['password'];
+
+                $mail->SMTPSecure = \PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
+                $mail->Port = 587;
+                $mail->CharSet = 'UTF-8';
+
+                $mail->setFrom(
+                    $mailConfig['username'],
+                    'EXAM365'
+                );
+
+                $mail->addAddress($email);
+
+                $mail->isHTML(true);
+                $mail->Subject = 'Đặt lại mật khẩu tài khoản EXAM365';
+
+                $safeUrl = htmlspecialchars(
+                    $resetUrl,
+                    ENT_QUOTES,
+                    'UTF-8'
+                );
+
+                $mail->Body = '
+                    <h2>Yêu cầu đặt lại mật khẩu</h2>
+                    <p>Nhấn vào nút bên dưới để tạo mật khẩu mới cho tài khoản của bạn.</p>
+                    <p>
+                        <a href="' . $safeUrl . '"
+                           style="display:inline-block;padding:12px 20px;
+                           background:#155e4b;color:white;
+                           text-decoration:none;border-radius:6px">
+                           Đặt lại mật khẩu
+                        </a>
+                    </p>
+                    <p>Liên kết có hiệu lực trong 1 giờ và chỉ dùng một lần.</p>
+                    <p>Nếu bạn không yêu cầu, hãy bỏ qua email này.</p>
+                ';
+
+                $mail->AltBody =
+                    "Đặt lại mật khẩu tại: " . $resetUrl
+                    . "\nLiên kết hết hạn sau 1 giờ.";
+
+                $mail->send();
+            } catch (\PHPMailer\PHPMailer\Exception $e) {
+                error_log('[MAIL ERROR] ' . $e->getMessage());
+                error_log('[MAIL DEBUG] ' . $mail->ErrorInfo);
+
+                // Vô hiệu hóa token chưa gửi được email
+                $stmt = $conn->prepare(
+                    'UPDATE password_resets
+                     SET used_at = NOW()
+                     WHERE user_id = ? AND token_hash = ?'
+                );
+                $stmt->execute([$user['user_id'], $tokenHash]);
+
+                redirectTo('/forgot_password.php?error=mail');
+            }
+
+            redirectTo('/forgot_password.php?sent=1');
+            break;
 
         // =========================
         // ĐẶT LẠI MẬT KHẨU BẰNG TOKEN
@@ -325,102 +318,95 @@ case 'forgot':
                 );
             }
 
-           
-$tokenHash = hash('sha256', $token);
+            $tokenHash = hash('sha256', $token);
 
-$stmt = $conn->prepare(
-    'SELECT id, user_id, used_at, expires_at
-     FROM password_resets
-     WHERE token_hash = ?
-     LIMIT 1'
-);
+            $stmt = $conn->prepare(
+                'SELECT id, user_id, used_at, expires_at
+                 FROM password_resets
+                 WHERE token_hash = ?
+                 LIMIT 1'
+            );
+            $stmt->execute([$tokenHash]);
+            $reset = $stmt->fetch(PDO::FETCH_ASSOC);
 
-$stmt->execute([$tokenHash]);
-$reset = $stmt->fetch(PDO::FETCH_ASSOC);
+            if (!$reset) {
+                error_log('[RESET CHECK] Không tìm thấy token_hash trong password_resets.');
+                redirectTo('/forgot_password.php?error=token');
+            }
 
-if (!$reset) {
-    error_log('[RESET CHECK] Không tìm thấy token_hash trong password_resets.');
-    redirectTo('/forgot_password.php?error=token');
-}
+            if ($reset['used_at'] !== null) {
+                error_log('[RESET CHECK] Token đã được sử dụng.');
+                redirectTo('/forgot_password.php?error=token');
+            }
 
-if ($reset['used_at'] !== null) {
-    error_log('[RESET CHECK] Token đã được sử dụng.');
-    redirectTo('/forgot_password.php?error=token');
-}
-
-if (strtotime($reset['expires_at']) <= time()) {
-    error_log('[RESET CHECK] Token đã hết hạn.');
-    redirectTo('/forgot_password.php?error=token');
-}
-
+            if (strtotime($reset['expires_at']) <= time()) {
+                error_log('[RESET CHECK] Token đã hết hạn.');
+                redirectTo('/forgot_password.php?error=token');
+            }
 
             $newHash = password_hash($password, PASSWORD_DEFAULT);
 
-        if ($newHash === false) {
-            redirectTo('/reset-password.php?error=hash');
-        }
+            if ($newHash === false) {
+                redirectTo('/reset-password.php?error=hash');
+            }
 
-        try {
-            $conn->beginTransaction();
+            try {
+                $conn->beginTransaction();
 
-            $stmt = $conn->prepare(
-                'UPDATE users
-                SET password_hash = ?
-                WHERE user_id = ?'
-            );
+                $stmt = $conn->prepare(
+                    'UPDATE users
+                     SET password_hash = ?
+                     WHERE user_id = ?'
+                );
+                $stmt->execute([$newHash, $reset['user_id']]);
 
-    $stmt->execute([$newHash, $reset['user_id']]);
-    
-    error_log(
-    '[RESET CHECK] user_id=' . $reset['user_id']
-    . ', hash_length=' . strlen($newHash)
-    . ', password_verify='
-    . (password_verify($password, $newHash) ? 'OK' : 'FAIL')
-    );
+                error_log(
+                    '[RESET CHECK] user_id=' . $reset['user_id']
+                    . ', hash_length=' . strlen($newHash)
+                    . ', password_verify='
+                    . (password_verify($password, $newHash) ? 'OK' : 'FAIL')
+                );
 
-    // Xác nhận tài khoản có tồn tại.
-    if ($stmt->rowCount() === 0) {
-        $check = $conn->prepare(
-            'SELECT user_id
-             FROM users
-             WHERE user_id = ?
-             LIMIT 1'
-        );
-        $check->execute([$reset['user_id']]);
+                // Xác nhận tài khoản có tồn tại
+                if ($stmt->rowCount() === 0) {
+                    $check = $conn->prepare(
+                        'SELECT user_id
+                         FROM users
+                         WHERE user_id = ?
+                         LIMIT 1'
+                    );
+                    $check->execute([$reset['user_id']]);
 
-        if (!$check->fetch(PDO::FETCH_ASSOC)) {
-            throw new RuntimeException(
-                'Không tìm thấy tài khoản cần cập nhật.'
-            );
-        }
-    }
+                    if (!$check->fetch(PDO::FETCH_ASSOC)) {
+                        throw new RuntimeException(
+                            'Không tìm thấy tài khoản cần cập nhật.'
+                        );
+                    }
+                }
 
-    $stmt = $conn->prepare(
-        'UPDATE password_resets
-         SET used_at = NOW()
-         WHERE id = ?'
-    );
-    $stmt->execute([$reset['id']]);
+                $stmt = $conn->prepare(
+                    'UPDATE password_resets
+                     SET used_at = NOW()
+                     WHERE id = ?'
+                );
+                $stmt->execute([$reset['id']]);
 
-    $conn->commit();
+                $conn->commit();
+            } catch (Throwable $e) {
+                if ($conn->inTransaction()) {
+                    $conn->rollBack();
+                }
 
-} catch (Throwable $e) {
-    if ($conn->inTransaction()) {
-        $conn->rollBack();
-    }
+                error_log('[RESET PASSWORD ERROR] ' . $e->getMessage());
+                redirectTo('/reset-password.php?error=update');
+            }
 
-    error_log('[RESET PASSWORD ERROR] ' . $e->getMessage());
-    redirectTo('/reset-password.php?error=update');
-}
-
-redirectTo(loginUrl('reset=success'));
-break;
+            redirectTo(loginUrl('reset=success'));
             break;
 
         default:
             redirectTo('/login.php?error=action');
     }
-
 } catch (Throwable $e) {
     if (isset($conn) && $conn instanceof PDO && $conn->inTransaction()) {
         $conn->rollBack();
