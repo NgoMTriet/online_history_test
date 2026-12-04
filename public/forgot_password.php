@@ -7,10 +7,12 @@ $message = '';
 $isSuccess = false;
 
 if (isset($_GET['sent'])) {
-    $message = 'Nếu email đã đăng ký, hệ thống sẽ gửi liên kết đặt lại mật khẩu.';
+    $message = 'Đã gửi liên kết đặt lại mật khẩu. Vui lòng kiểm tra hộp thư đến (hoặc thư mục Spam) của bạn.';
     $isSuccess = true;
 } elseif (isset($_GET['error'])) {
-    if ($_GET['error'] === 'email') {
+    if ($_GET['error'] === 'not_found') {
+        $message = 'Email này chưa được đăng ký tài khoản trên hệ thống.';
+    } elseif ($_GET['error'] === 'email') {
         $message = 'Vui lòng nhập địa chỉ email hợp lệ.';
     } elseif ($_GET['error'] === 'mail') {
         $message = 'Không gửi được email. Vui lòng thử lại sau.';
